@@ -107,6 +107,31 @@ public final class ItemStore: @unchecked Sendable {
         return updated
     }
 
+    /// 更新一条网址收藏的链接与标题；同一链接去重（不能改成其它网址条目已有的链接），保存时间与来源不变
+    @discardableResult
+    public func updateURL(id: UUID, url raw: String, title: String? = nil) throws -> Item? {
+        let normalized = try Self.normalizeURL(raw)
+        let cleanTitle = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        try database.sync { db in
+            let duplicate = try Self.prepare("SELECT id FROM items WHERE type = 'url' AND url = ? AND id != ? LIMIT 1", on: db)
+            defer { sqlite3_finalize(duplicate) }
+            Self.bindText(duplicate, 1, normalized)
+            Self.bindText(duplicate, 2, id.uuidString)
+            if sqlite3_step(duplicate) == SQLITE_ROW { throw StoreError.duplicateURL }
+
+            let stmt = try Self.prepare("UPDATE items SET url = ?, content = ? WHERE id = ? AND type = 'url'", on: db)
+            defer { sqlite3_finalize(stmt) }
+            Self.bindText(stmt, 1, normalized)
+            Self.bindText(stmt, 2, cleanTitle)
+            Self.bindText(stmt, 3, id.uuidString)
+            guard sqlite3_step(stmt) == SQLITE_DONE else {
+                throw StoreError.database(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+        guard let updated = try item(id: id), updated.type == .url else { return nil }
+        return updated
+    }
+
     public func counts() throws -> Counts {
         try database.sync { db in
             let stmt = try Self.prepare("SELECT type, COUNT(*) FROM items GROUP BY type", on: db)

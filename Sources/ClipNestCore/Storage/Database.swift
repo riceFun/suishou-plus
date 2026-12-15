@@ -6,6 +6,7 @@ public enum StoreError: LocalizedError, Equatable {
     case image(String)
     case emptyContent
     case invalidURL
+    case duplicateURL
 
     public var errorDescription: String? {
         switch self {
@@ -13,6 +14,7 @@ public enum StoreError: LocalizedError, Equatable {
         case .image(let message): return "图片处理失败：\(message)"
         case .emptyContent: return "没有可保存的内容"
         case .invalidURL: return "不是有效的网址"
+        case .duplicateURL: return "该链接已在收藏中"
         }
     }
 }

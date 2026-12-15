@@ -72,6 +72,23 @@ final class AppState {
     }
 
     /// 保存对文本收藏的编辑（自动保存时 announce=false 不弹提示）
+    /// 保存对网址收藏的编辑（标题 + 链接；校验有效性并去重）
+    @discardableResult
+    func updateURL(id: UUID, url: String, title: String?) -> Bool {
+        do {
+            guard let updated = try store.updateURL(id: id, url: url, title: title), updated.type == .url else {
+                return false
+            }
+            reload()
+            selectedID = updated.id
+            showToast("已保存修改")
+            return true
+        } catch {
+            showToast(error.localizedDescription)
+            return false
+        }
+    }
+
     @discardableResult
     func updateText(id: UUID, plain: String, html: String?, announce: Bool = true) -> Bool {
         do {

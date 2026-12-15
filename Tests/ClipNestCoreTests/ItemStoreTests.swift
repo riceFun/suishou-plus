@@ -224,6 +224,38 @@ final class ItemStoreTests: XCTestCase {
         XCTAssertNil(try store.updateText(id: urlItem.id, plain: "x", html: nil))
     }
 
+    func testUpdateURLKeepsMetadataAndRejectsDuplicate() throws {
+        let first = try store.addURL("https://example.com/a", title: "A", source: SourceInfo(app: "Safari", title: "页A"))
+        let second = try store.addURL("https://example.com/b", title: "B")
+
+        let updated = try XCTUnwrap(try store.updateURL(id: first.id, url: "example.com/c", title: " 新标题 "))
+        XCTAssertEqual(updated.url, "https://example.com/c")
+        XCTAssertEqual(updated.content, "新标题")
+        XCTAssertEqual(updated.sourceApp, "Safari")
+        XCTAssertEqual(updated.sourceTitle, "页A")
+        XCTAssertEqual(updated.createdAt.timeIntervalSince1970, first.createdAt.timeIntervalSince1970, accuracy: 0.001)
+
+        // 改成别的网址条目已收藏的链接 → 去重报错，且原记录不变
+        XCTAssertThrowsError(try store.updateURL(id: first.id, url: "https://example.com/b", title: "x")) { error in
+            XCTAssertEqual(error as? StoreError, .duplicateURL)
+        }
+        XCTAssertEqual(try store.item(id: first.id)?.url, "https://example.com/c")
+
+        // 无效 / 空链接
+        XCTAssertThrowsError(try store.updateURL(id: first.id, url: "   ", title: "x"))
+        XCTAssertThrowsError(try store.updateURL(id: first.id, url: "not a url at all", title: "x"))
+
+        // 保存自身原有链接不算冲突；标题可清空
+        let same = try XCTUnwrap(try store.updateURL(id: second.id, url: "https://example.com/b", title: "  "))
+        XCTAssertEqual(same.content, "")
+        XCTAssertEqual(same.url, "https://example.com/b")
+
+        // 非网址条目不可改
+        let text = try store.addText("文本")
+        XCTAssertNil(try store.updateURL(id: text.id, url: "https://example.com/z", title: "z"))
+        XCTAssertNil(try store.updateURL(id: UUID(), url: "https://example.com/z", title: "z"))
+    }
+
     func testEditedAttributedRoundTripsThroughHTML() throws {
         let plain = RichTextRenderer.plainAttributed("编辑后的文案 第二行")
         let html = try XCTUnwrap(RichTextRenderer.html(from: plain))

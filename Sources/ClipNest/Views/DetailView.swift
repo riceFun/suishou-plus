@@ -13,6 +13,13 @@ struct DetailView: View {
     @State private var latestEdit: NSAttributedString?
     @State private var saveTask: Task<Void, Never>?
 
+    // 网址编辑状态
+    @State private var isEditingURL = false
+    @State private var urlDraft = ""
+    @State private var titleDraft = ""
+    @State private var urlError: String?
+    @FocusState private var urlTitleFocused: Bool
+
     var body: some View {
         if let item = state.selectedItem {
             VStack(spacing: 0) {
@@ -31,6 +38,10 @@ struct DetailView: View {
                 editingHasHTML = false
                 editorInitial = nil
                 latestEdit = nil
+                isEditingURL = false
+                urlDraft = ""
+                titleDraft = ""
+                urlError = nil
             }
         } else {
             DetailEmptyView()
@@ -93,11 +104,26 @@ struct DetailView: View {
                 Label("复制图片", systemImage: "doc.on.doc")
             }
         case .url:
-            Button { state.openURL(item.url) } label: {
-                Label("打开链接", systemImage: "arrow.up.right.square")
-            }
-            Button { state.copy(item) } label: {
-                Label("复制链接", systemImage: "doc.on.doc")
+            if isEditingURL {
+                Button("取消") { cancelURLEdit() }
+                    .help("取消编辑")
+                Button { saveURLEdit(item) } label: {
+                    Label("保存", systemImage: "checkmark.circle.fill")
+                }
+                .help("保存标题与链接修改")
+            } else {
+                Button { startURLEdit(item) } label: {
+                    Label("编辑", systemImage: "pencil")
+                }
+                .help("编辑标题与链接")
+                Button { state.openURL(item.url) } label: {
+                    Label("打开", systemImage: "arrow.up.right.square")
+                }
+                .help("打开链接")
+                Button { state.copy(item) } label: {
+                    Label("复制", systemImage: "doc.on.doc")
+                }
+                .help("复制链接")
             }
         }
         Button(role: .destructive) { state.delete(item) } label: {
@@ -200,6 +226,127 @@ struct DetailView: View {
         latestEdit = nil
     }
 
+    // MARK: - 编辑网址
+
+    private func startURLEdit(_ item: Item) {
+        guard item.type == .url else { return }
+        urlDraft = item.url ?? ""
+        titleDraft = item.content
+        urlError = nil
+        isEditingURL = true
+        DispatchQueue.main.async { urlTitleFocused = true }
+    }
+
+    private func cancelURLEdit() {
+        isEditingURL = false
+        urlDraft = ""
+        titleDraft = ""
+        urlError = nil
+    }
+
+    private func saveURLEdit(_ item: Item) {
+        let raw = urlDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else {
+            urlError = "链接不能为空"
+            return
+        }
+        do {
+            _ = try ItemStore.normalizeURL(raw)
+        } catch {
+            urlError = error.localizedDescription
+            return
+        }
+        urlError = nil
+        if state.updateURL(id: item.id, url: raw, title: titleDraft) {
+            isEditingURL = false
+            urlDraft = ""
+            titleDraft = ""
+        } else {
+            urlError = "未能保存：该链接可能已在收藏中，或保存失败"
+        }
+    }
+
+    /// 编辑中也保留跳转能力：打开输入框里当前的链接
+    private func openDraftURL() {
+        let raw = urlDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else {
+            urlError = "链接不能为空"
+            return
+        }
+        let withScheme = raw.contains("://") ? raw : "https://\(raw)"
+        guard let url = URL(string: withScheme) else {
+            urlError = "链接格式无法打开"
+            return
+        }
+        urlError = nil
+        NSWorkspace.shared.open(url)
+    }
+
+    /// 编辑中也保留复制能力：复制输入框里当前的链接
+    private func copyDraftURL() {
+        let raw = urlDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(raw, forType: .string)
+        state.showToast("已复制到剪贴板")
+    }
+
+    private func urlEditForm(for item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("编辑网址收藏")
+                .font(.system(size: 13, weight: .semibold))
+            VStack(alignment: .leading, spacing: 5) {
+                Text("标题 / 备注")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                TextField("给链接起个名字（可留空，默认显示网址）", text: $titleDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12))
+                    .focused($urlTitleFocused)
+                    .onSubmit { saveURLEdit(item) }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text("链接")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                TextField("https://…", text: $urlDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12))
+                    .onSubmit { saveURLEdit(item) }
+            }
+            if let urlError {
+                Label(urlError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+            }
+            HStack(spacing: 8) {
+                Button { saveURLEdit(item) } label: {
+                    Label("保存修改", systemImage: "checkmark")
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.return, modifiers: .command)
+                Button("取消") { cancelURLEdit() }
+                Divider().frame(height: 14)
+                Button { openDraftURL() } label: {
+                    Label("打开链接", systemImage: "arrow.up.right.square")
+                }
+                .help("打开输入框里当前的链接")
+                Button { copyDraftURL() } label: {
+                    Label("复制链接", systemImage: "doc.on.doc")
+                }
+                .help("复制输入框里当前的链接")
+            }
+            .controlSize(.small)
+            Text("回车或点「保存」生效；编辑时「打开链接 / 复制链接」使用输入框里当前的内容，保存后恢复顶部按钮。")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.tertiary)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(24)
+    }
+
     @ViewBuilder
     private func imagePreview(for item: Item) -> some View {
         if let image = state.store.image(for: item) {
@@ -220,7 +367,16 @@ struct DetailView: View {
         }
     }
 
+    @ViewBuilder
     private func urlPreview(for item: Item) -> some View {
+        if isEditingURL {
+            urlEditForm(for: item)
+        } else {
+            urlDisplayPreview(for: item)
+        }
+    }
+
+    private func urlDisplayPreview(for item: Item) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
                 ZStack {
