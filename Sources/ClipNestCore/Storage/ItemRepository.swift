@@ -25,7 +25,7 @@ public final class ItemStore: @unchecked Sendable {
     private let database: Database
     private let images: ImageStore
 
-    private static let columns = "id, type, content, url, image_file, image_width, image_height, source_app, source_url, source_title, created_at, content_html"
+    private static let columns = "id, type, content, url, image_file, image_width, image_height, source_app, source_url, source_title, created_at, content_html, locked"
 
     public static func defaultDirectory() throws -> URL {
         let base = try FileManager.default.url(
@@ -147,6 +147,21 @@ public final class ItemStore: @unchecked Sendable {
         }
         guard let updated = try item(id: id), updated.type == .image else { return nil }
         return updated
+    }
+
+    /// 锁定 / 解锁一条收藏（锁定后禁止删除，由 AppState 的删除入口统一拦截）
+    @discardableResult
+    public func setLocked(id: UUID, locked: Bool) throws -> Item? {
+        try database.sync { db in
+            let stmt = try Self.prepare("UPDATE items SET locked = ? WHERE id = ?", on: db)
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_int(stmt, 1, locked ? 1 : 0)
+            Self.bindText(stmt, 2, id.uuidString)
+            guard sqlite3_step(stmt) == SQLITE_DONE else {
+                throw StoreError.database(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+        return try item(id: id)
     }
 
     public func counts() throws -> Counts {
@@ -389,7 +404,8 @@ public final class ItemStore: @unchecked Sendable {
             sourceApp: columnText(stmt, 7),
             sourceURL: columnText(stmt, 8),
             sourceTitle: columnText(stmt, 9),
-            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 10))
+            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 10)),
+            isLocked: sqlite3_column_int(stmt, 12) != 0
         )
     }
 
@@ -400,7 +416,7 @@ public final class ItemStore: @unchecked Sendable {
     }
 
     private static func insert(_ item: Item, on db: OpaquePointer) throws {
-        let sql = "INSERT INTO items (\(columns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        let sql = "INSERT INTO items (\(columns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         let stmt = try prepare(sql, on: db)
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, item.id.uuidString)
@@ -415,6 +431,7 @@ public final class ItemStore: @unchecked Sendable {
         bindText(stmt, 10, item.sourceTitle)
         sqlite3_bind_double(stmt, 11, item.createdAt.timeIntervalSince1970)
         bindText(stmt, 12, item.contentHTML)
+        sqlite3_bind_int(stmt, 13, item.isLocked ? 1 : 0)
         guard sqlite3_step(stmt) == SQLITE_DONE else {
             throw StoreError.database(String(cString: sqlite3_errmsg(db)))
         }

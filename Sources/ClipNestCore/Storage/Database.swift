@@ -76,7 +76,8 @@ final class Database {
             source_app TEXT,
             source_url TEXT,
             source_title TEXT,
-            created_at REAL NOT NULL
+            created_at REAL NOT NULL,
+            locked INTEGER NOT NULL DEFAULT 0
         );
         CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_items_type_created ON items(type, created_at DESC);
@@ -85,6 +86,10 @@ final class Database {
         // 旧库升级：补上 content_html 列
         if try !columnExists(table: "items", column: "content_html") {
             try exec("ALTER TABLE items ADD COLUMN content_html TEXT;")
+        }
+        // 旧库升级：补上 locked 列（默认未锁定）
+        if try !columnExists(table: "items", column: "locked") {
+            try exec("ALTER TABLE items ADD COLUMN locked INTEGER NOT NULL DEFAULT 0;")
         }
     }
 

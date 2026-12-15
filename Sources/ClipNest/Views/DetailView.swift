@@ -23,6 +23,7 @@ struct DetailView: View {
     // 图片文案编辑状态
     @State private var isEditingImage = false
     @State private var captionDraft = ""
+    @State private var captionEditorFocused = false
 
     var body: some View {
         if let item = state.selectedItem {
@@ -147,10 +148,17 @@ struct DetailView: View {
                 .help("复制链接")
             }
         }
+        Button { state.toggleLock(item) } label: {
+            Label(item.isLocked ? "解锁" : "锁定", systemImage: item.isLocked ? "lock.fill" : "lock.open")
+                .labelStyle(.iconOnly)
+                .foregroundStyle(item.isLocked ? Brand.coral : Color.secondary)
+        }
+        .help(item.isLocked ? "已锁定：删除前需先解锁（点击解锁）" : "锁定，防止误删")
         Button(role: .destructive) { state.delete(item) } label: {
             Label("删除", systemImage: "trash")
         }
-        .help("删除这条收藏")
+        .tint(item.isLocked ? Color.secondary : nil)
+        .help(item.isLocked ? "已锁定，请先解锁后删除" : "删除这条收藏")
     }
 
     // MARK: - 预览
@@ -422,18 +430,21 @@ struct DetailView: View {
     private func startImageEdit(_ item: Item) {
         guard item.type == .image else { return }
         captionDraft = item.content
+        captionEditorFocused = false
         isEditingImage = true
     }
 
     private func cancelImageEdit() {
         isEditingImage = false
         captionDraft = ""
+        captionEditorFocused = false
     }
 
     private func saveImageEdit(_ item: Item) {
         if state.updateImageCaption(id: item.id, caption: captionDraft, announce: true) {
             isEditingImage = false
             captionDraft = ""
+            captionEditorFocused = false
         }
     }
 
@@ -456,7 +467,8 @@ struct DetailView: View {
                     NoteTextEditor(
                         text: $captionDraft,
                         onSave: { saveImageEdit(item) },
-                        onCancel: { cancelImageEdit() }
+                        onCancel: { cancelImageEdit() },
+                        onFocusChange: { captionEditorFocused = $0 }
                     )
                     .frame(minHeight: 56, maxHeight: 110)
                     .padding(4)
@@ -466,7 +478,7 @@ struct DetailView: View {
                             .strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
                     )
                     .overlay(alignment: .topLeading) {
-                        if captionDraft.isEmpty {
+                        if captionDraft.isEmpty && !captionEditorFocused {
                             Text("给这张图片写点文案 / 备注（可留空，Enter 保存，Shift+Enter 换行，Esc 取消）…")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.tertiary)

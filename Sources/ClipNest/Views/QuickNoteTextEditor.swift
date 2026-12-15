@@ -7,6 +7,8 @@ struct NoteTextEditor: NSViewRepresentable {
     @Binding var text: String
     let onSave: () -> Void
     let onCancel: () -> Void
+    /// 焦点变化（用于聚焦时隐藏占位符，避免插入光标压住占位文字）
+    var onFocusChange: ((Bool) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -44,7 +46,10 @@ struct NoteTextEditor: NSViewRepresentable {
         scrollView.documentView = textView
 
         DispatchQueue.main.async {
-            textView.window?.makeFirstResponder(textView)
+            if let window = textView.window {
+                window.makeFirstResponder(textView)
+                onFocusChange?(true)
+            }
         }
         return scrollView
     }
@@ -71,6 +76,14 @@ struct NoteTextEditor: NSViewRepresentable {
             if parent.text != textView.string {
                 parent.text = textView.string
             }
+        }
+
+        func textDidBeginEditing(_ notification: Notification) {
+            parent.onFocusChange?(true)
+        }
+
+        func textDidEndEditing(_ notification: Notification) {
+            parent.onFocusChange?(false)
         }
     }
 }

@@ -282,6 +282,27 @@ final class ItemStoreTests: XCTestCase {
         XCTAssertNil(try store.updateImageCaption(id: UUID(), caption: "x"))
     }
 
+    func testLockPersistsAndDefaultUnlocked() throws {
+        let item = try store.addText("锁定测试")
+        XCTAssertFalse(item.isLocked)
+
+        let locked = try XCTUnwrap(try store.setLocked(id: item.id, locked: true))
+        XCTAssertTrue(locked.isLocked)
+        XCTAssertEqual(try store.item(id: item.id)?.isLocked, true)
+        XCTAssertEqual(try store.fetch().first?.isLocked, true)
+
+        // 编辑文案不改变锁定状态
+        let edited = try XCTUnwrap(try store.updateText(id: item.id, plain: "改文案"))
+        XCTAssertTrue(edited.isLocked)
+
+        let unlocked = try XCTUnwrap(try store.setLocked(id: item.id, locked: false))
+        XCTAssertFalse(unlocked.isLocked)
+        XCTAssertNil(try store.setLocked(id: UUID(), locked: true))
+
+        let image = try store.addImage(data: try makePNG(width: 2, height: 2))
+        XCTAssertFalse(image.isLocked)
+    }
+
     func testEditedAttributedRoundTripsThroughHTML() throws {
         let plain = RichTextRenderer.plainAttributed("编辑后的文案 第二行")
         let html = try XCTUnwrap(RichTextRenderer.html(from: plain))

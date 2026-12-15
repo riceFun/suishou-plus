@@ -7,6 +7,7 @@ struct QuickNoteComposer: View {
     @State private var isExpanded = false
     @State private var draft = ""
     @State private var handledRequest = 0
+    @State private var editorFocused = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -70,7 +71,8 @@ struct QuickNoteComposer: View {
             NoteTextEditor(
                 text: $draft,
                 onSave: { save() },
-                onCancel: { cancel() }
+                onCancel: { cancel() },
+                onFocusChange: { editorFocused = $0 }
             )
             .frame(minHeight: 88, maxHeight: 150)
             .padding(5)
@@ -80,7 +82,7 @@ struct QuickNoteComposer: View {
                     .strokeBorder(Brand.coral.opacity(0.45), lineWidth: 1)
             )
             .overlay(alignment: .topLeading) {
-                if draft.isEmpty {
+                if draft.isEmpty && !editorFocused {
                     Text("写点什么…（Enter 保存，Shift+Enter 换行，Esc 取消）")
                         .font(.system(size: 13))
                         .foregroundStyle(.tertiary)
@@ -120,11 +122,13 @@ struct QuickNoteComposer: View {
         guard !text.isEmpty else { return }
         state.captureText(text, source: SourceInfo(app: "速记"))
         draft = ""
+        editorFocused = false
         withAnimation(.easeOut(duration: 0.16)) { isExpanded = false }
     }
 
     private func cancel() {
         draft = ""
+        editorFocused = false
         withAnimation(.easeOut(duration: 0.16)) { isExpanded = false }
     }
 }

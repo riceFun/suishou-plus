@@ -103,6 +103,12 @@ struct ItemRow: View {
             .contentShape(Rectangle())
             .onTapGesture { state.selectedID = item.id }
 
+            if item.isLocked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary.opacity(0.65))
+                    .help("已锁定")
+            }
             deleteButton
         }
         .padding(.vertical, 5)
@@ -122,17 +128,25 @@ struct ItemRow: View {
         } label: {
             Image(systemName: "trash")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(isHoveringRow ? Color.red : Color.secondary.opacity(0.65))
+                .foregroundStyle(deleteForeground)
                 .frame(width: 24, height: 24)
-                .background(
-                    isHoveringRow ? Color.red.opacity(0.10) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 6)
-                )
+                .background(deleteBackground, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("删除这条收藏")
+        .help(item.isLocked ? "已锁定，请先解锁后删除" : "删除这条收藏")
         .accessibilityLabel("删除")
+    }
+
+    /// 锁定状态下删除按钮置灰（仍可点击，点击后提示先解锁）
+    private var deleteForeground: Color {
+        if item.isLocked { return Color.secondary.opacity(0.35) }
+        return isHoveringRow ? Color.red : Color.secondary.opacity(0.65)
+    }
+
+    private var deleteBackground: Color {
+        if item.isLocked { return Color.clear }
+        return isHoveringRow ? Color.red.opacity(0.10) : Color.clear
     }
 
     @ViewBuilder

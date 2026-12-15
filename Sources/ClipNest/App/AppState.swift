@@ -297,7 +297,24 @@ final class AppState {
         delete(item)
     }
 
+    /// 锁定 / 解锁（锁定后禁止删除，列表中删除按钮置灰）
+    func toggleLock(_ item: Item) {
+        do {
+            let target = !item.isLocked
+            guard let updated = try store.setLocked(id: item.id, locked: target) else { return }
+            reload()
+            selectedID = updated.id
+            showToast(target ? "已锁定，删除前需先解锁" : "已解锁")
+        } catch {
+            showToast("操作失败：\(error.localizedDescription)")
+        }
+    }
+
     func delete(_ item: Item) {
+        if item.isLocked {
+            showToast("文档被锁，请先解锁")
+            return
+        }
         do {
             try store.delete(id: item.id)
             if selectedID == item.id { selectedID = nil }

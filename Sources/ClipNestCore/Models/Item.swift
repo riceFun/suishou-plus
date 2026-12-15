@@ -52,6 +52,8 @@ public struct Item: Identifiable, Hashable, Sendable {
     public var sourceURL: String?
     public var sourceTitle: String?
     public var createdAt: Date
+    /// 锁定后禁止删除（列表删除按钮置灰，所有删除入口提示先解锁）；不影响查看与编辑
+    public var isLocked: Bool
 
     public init(
         id: UUID = UUID(),
@@ -65,7 +67,8 @@ public struct Item: Identifiable, Hashable, Sendable {
         sourceApp: String? = nil,
         sourceURL: String? = nil,
         sourceTitle: String? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        isLocked: Bool = false
     ) {
         self.id = id
         self.type = type
@@ -79,6 +82,7 @@ public struct Item: Identifiable, Hashable, Sendable {
         self.sourceURL = sourceURL
         self.sourceTitle = sourceTitle
         self.createdAt = createdAt
+        self.isLocked = isLocked
     }
 }
 
