@@ -8,7 +8,7 @@ struct SettingsView: View {
         Form {
             Section("快捷入口") {
                 LabeledContent("⌥S", value: "抓取当前选中内容；无选中时保存当前页网址")
-                LabeledContent("⌥⌘V", value: "保存剪贴板当前内容")
+                LabeledContent("⌥V", value: "保存剪贴板当前内容")
                 LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 随手+")
                 LabeledContent("拖拽", value: "图片、链接、文字拖进主窗口")
             }

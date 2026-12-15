@@ -19,7 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AppState.shared.captureSelection()
             }
         }
-        manager.register(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(cmdKey | optionKey)) {
+        // ⌥V 保存剪贴板
+        manager.register(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(optionKey)) {
             MainActor.assumeIsolated {
                 AppState.shared.captureClipboard()
             }

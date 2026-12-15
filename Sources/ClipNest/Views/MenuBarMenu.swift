@@ -12,7 +12,7 @@ struct MenuBarMenu: View {
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("保存剪贴板内容  ⌥⌘V") { state.captureClipboard() }
+        Button("保存剪贴板内容  ⌥V") { state.captureClipboard() }
         Button("抓取选中内容  ⌥S") { state.captureSelection() }
         Divider()
         Text("共 \(state.counts.all) 条：文案 \(state.counts.text) · 图片 \(state.counts.image) · 网址 \(state.counts.url)")

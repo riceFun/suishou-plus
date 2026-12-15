@@ -114,7 +114,7 @@ final class AppState {
         }
     }
 
-    /// 全局快捷键 ⌥⌘V：保存剪贴板当前内容。
+    /// 全局快捷键 ⌥V：保存剪贴板当前内容。
     func captureClipboard() {
         guard let payload = PasteboardReader.read() else {
             showToast("剪贴板里没有可保存的内容")

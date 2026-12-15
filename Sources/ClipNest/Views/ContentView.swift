@@ -62,9 +62,9 @@ struct ContentView: View {
             Button {
                 state.captureClipboard()
             } label: {
-                Label("保存剪贴板（⌥⌘V）", systemImage: "doc.on.clipboard")
+                Label("保存剪贴板（⌥V）", systemImage: "doc.on.clipboard")
             }
-            .help("保存剪贴板当前内容（⌥⌘V）")
+            .help("保存剪贴板当前内容（⌥V）")
 
             Button {
                 state.captureSelection()
@@ -79,7 +79,7 @@ struct ContentView: View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
-            Text("⌥S 抓取其他 App 的选中内容需要辅助功能权限；未授权时可用 ⌥⌘V 保存剪贴板，或在 Safari 右键 ▸ 服务 ▸ 收藏到 随手+。")
+            Text("⌥S 抓取其他 App 的选中内容需要辅助功能权限；未授权时可用 ⌥V 保存剪贴板，或在 Safari 右键 ▸ 服务 ▸ 收藏到 随手+。")
                 .font(.system(size: 12))
                 .lineLimit(2)
             Spacer(minLength: 8)
