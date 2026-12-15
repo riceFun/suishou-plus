@@ -3,6 +3,7 @@ import ClipNestCore
 
 struct DetailView: View {
     @Environment(AppState.self) private var state
+    @State private var showRichText = true
 
     var body: some View {
         if let item = state.selectedItem {
@@ -13,6 +14,9 @@ struct DetailView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
                 MetadataBar(item: item)
+            }
+            .onChange(of: item.id) { _, _ in
+                showRichText = true
             }
         } else {
             DetailEmptyView()
@@ -31,6 +35,17 @@ struct DetailView: View {
             Text(item.timeText)
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(.secondary)
+            if item.type == .text, item.contentHTML != nil {
+                Picker("显示方式", selection: $showRichText) {
+                    Text("排版").tag(true)
+                    Text("纯文本").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+                .frame(width: 112)
+                .help("切换原文排版与纯文本预览")
+            }
             Spacer(minLength: 8)
             actions(for: item)
         }
@@ -72,6 +87,21 @@ struct DetailView: View {
     private func preview(for item: Item) -> some View {
         switch item.type {
         case .text:
+            textPreview(for: item)
+        case .image:
+            imagePreview(for: item)
+        case .url:
+            urlPreview(for: item)
+        }
+    }
+
+    @ViewBuilder
+    private func textPreview(for item: Item) -> some View {
+        if showRichText, let html = item.contentHTML, let attributed = RichTextRenderer.attributedString(html: html) {
+            RichTextPreview(attributed: attributed) { url in
+                NSWorkspace.shared.open(url)
+            }
+        } else {
             ScrollView {
                 Text(item.content)
                     .font(.system(size: 14))
@@ -80,10 +110,6 @@ struct DetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(22)
             }
-        case .image:
-            imagePreview(for: item)
-        case .url:
-            urlPreview(for: item)
         }
     }
 

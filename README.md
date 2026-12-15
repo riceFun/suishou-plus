@@ -12,6 +12,7 @@ Logo：暖米色圆角底 + 斜放的珊瑚色便签卡片 + 两道墨色巢形�
 - 搜索：正文、网址、来源页面标题、来源 App
 - 预览：文案全文（可选中复制）、图片原图、网址卡片（标题 + 链接，一键打开）
 - 删除：条目右键、Delete 键、详情页按钮；图片文件一并删除
+- 文案保留排版：⌥S / ⌥⌘V / 服务抓取时，若剪贴板带 HTML 或 RTF 则一并保存富文本快照；详情页可切换「排版 / 纯文本」预览（纯文本仍用于搜索与「复制文案」）
 - 每条记录保存时间（`yyyy/MM/dd HH:mm`）、来源 App、来源页面标题与链接
 - 图片原图存本地文件；网址记录标题与链接（同一 URL 再次收藏只更新标题/来源/时间）
 
@@ -65,7 +66,7 @@ iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
 ```
 
 数据表 `items`：`id, type(text|image|url), content, url, image_file, image_width, image_height,
-source_app, source_url, source_title, created_at`。搜索为参数化 `LIKE`（已转义 `% _ \`）。
+source_app, source_url, source_title, created_at, content_html`（`content_html` 为富文本快照，旧库启动时自动补列）。搜索为参数化 `LIKE`（已转义 `% _ \`）。
 
 ## 项目结构
 
@@ -85,11 +86,12 @@ ClipNest/
 │   │   ├── Storage/Database.swift     # libsqlite3 薄封装：单连接 + 串行队列 + WAL
 │   │   ├── Storage/ItemRepository.swift  # ItemStore：增删查、筛选、搜索、URL 去重
 │   │   ├── Storage/ImageStore.swift   # 原图落盘、格式归一、尺寸、缩略图缓存
-│   │   └── Capture/
-│   │       ├── PasteboardReader.swift # 剪贴板内容识别
-│   │       ├── AXContext.swift        # AX 读选中文本 / 网页地址与标题
-│   │       ├── SelectionReader.swift  # AX 失败时模拟 ⌘C 并恢复剪贴板
-│   │       └── PageContext.swift      # 来源 App / 页面信息
+│   │   ├── Capture/
+│   │   │   ├── PasteboardReader.swift # 剪贴板内容识别（文本带 HTML/RTF 富文本）
+│   │   │   ├── AXContext.swift        # AX 读选中文本 / 网页地址与标题
+│   │   │   ├── SelectionReader.swift  # 模拟 ⌘C 拿完整内容（含 HTML）并恢复剪贴板
+│   │   │   └── PageContext.swift      # 来源 App / 页面信息
+│   │   └── RichText/RichTextRenderer.swift # HTML/RTF → 富文本（本地解析，不加载远程资源）
 │   └── ClipNest/                      # 可执行 App（SwiftUI）
 │       ├── App/ClipNestApp.swift      # Window + MenuBarExtra + Settings 场景
 │       ├── App/AppDelegate.swift      # servicesProvider 注册、全局热键注册
@@ -102,6 +104,8 @@ ClipNest/
 
 ## 已知限制
 
+- 富文本只保存所选内容的 HTML 片段（标题、加粗、斜体、列表、链接、代码块等），不是整页视觉快照；拖拽进来的文字只有纯文本；更早保存的条目没有富文本快照，只有纯文本。
+- ⌥S 会模拟一次 ⌘C 再恢复剪贴板（0.35 秒内完成），这样才能拿到带排版的 HTML；不改变剪贴板内容。
 - 右键「服务」菜单由各浏览器自行决定：Safari 提供；Chrome / Edge 不提供。Chrome 用 ⌥S 替代（选中文字后按下即可）。
 - 服务入口只带得过来文本 / 图片 / 链接本身，来源页面 URL 尽力通过 AX 获取（需要辅助功能权限），拿不到时只记录来源 App。
 - ⌥S 在没有辅助功能权限时只提示授权，不会读取其他 App 的选中内容。

@@ -76,9 +76,9 @@ final class AppState {
 
     // MARK: - 保存
 
-    func captureText(_ text: String, source: SourceInfo) {
+    func captureText(_ text: String, html: String? = nil, source: SourceInfo) {
         do {
-            let item = try store.addText(text, source: source)
+            let item = try store.addText(text, html: html, source: source)
             didSave(item)
         } catch {
             showToast(error.localizedDescription)
@@ -105,8 +105,8 @@ final class AppState {
 
     func capturePayload(_ payload: PasteboardPayload, source: SourceInfo) {
         switch payload {
-        case .text(let text):
-            captureText(text, source: source)
+        case .text(let rich):
+            captureText(rich.text, html: rich.html, source: source)
         case .url(let url, let title):
             captureURL(url.absoluteString, title: title, source: source)
         case .image(let data, let caption):
@@ -126,9 +126,16 @@ final class AppState {
 
     /// 全局快捷键 ⌥S：抓取当前选中内容；没有选中文本时保存当前页网址。
     func captureSelection() {
-        let snapshot = SelectionReader.capture()
+        let capture = SelectionReader.capture()
+        let snapshot = capture.snapshot
         let source = SourceInfo(app: snapshot.appName, url: snapshot.pageURL, title: snapshot.pageTitle)
 
+        // 模拟 ⌘C 拿到了完整内容（文本带 HTML 排版 / 图片 / 链接）
+        if let payload = capture.payload {
+            capturePayload(payload, source: source)
+            return
+        }
+        // 没有可复制内容时退回 AX 读到的选中文本
         if let text = snapshot.text {
             captureText(text, source: source)
             return

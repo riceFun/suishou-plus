@@ -1,5 +1,6 @@
 import XCTest
 import AppKit
+import SQLite3
 @testable import ClipNestCore
 
 final class ItemStoreTests: XCTestCase {
@@ -117,6 +118,102 @@ final class ItemStoreTests: XCTestCase {
         XCTAssertNotNil(PasteboardReader.validWebURL("https://a.com"))
         XCTAssertNil(PasteboardReader.validWebURL("hello https://a.com"))
         XCTAssertNil(PasteboardReader.validWebURL("javascript:alert(1)"))
+    }
+
+    func testAddTextWithHTMLSnapshot() throws {
+        let html = "<meta charset='utf-8'><p><b>加粗</b> 普通文字</p>"
+        let item = try store.addText("加粗 普通文字", html: html)
+        XCTAssertEqual(item.contentHTML, html)
+
+        let fetched = try store.fetch()
+        XCTAssertEqual(fetched.count, 1)
+        XCTAssertEqual(fetched.first?.contentHTML, html)
+        XCTAssertEqual(fetched.first?.content, "加粗 普通文字")
+
+        let plain = try store.addText("纯文本", html: "   ")
+        XCTAssertNil(plain.contentHTML)
+    }
+
+    func testRichTextRendererKeepsStructure() throws {
+        let html = """
+        <h2>标题</h2>
+        <p><b>加粗</b> 普通<a href="https://example.com/x">链接</a></p>
+        <ul><li>条目一</li><li>条目二</li></ul>
+        <pre><code>let x = 1</code></pre>
+        """
+        let attributed = try XCTUnwrap(RichTextRenderer.attributedString(html: html))
+        let string = attributed.string
+        XCTAssertTrue(string.contains("标题"))
+        XCTAssertTrue(string.contains("加粗"))
+        XCTAssertTrue(string.contains("链接"))
+        XCTAssertTrue(string.contains("条目一"))
+        XCTAssertTrue(string.contains("let x = 1"))
+
+        var hasBold = false
+        var hasLink = false
+        var hasMonospace = false
+        attributed.enumerateAttributes(in: NSRange(location: 0, length: attributed.length)) { attrs, range, _ in
+            let piece = (string as NSString).substring(with: range)
+            if let font = attrs[.font] as? NSFont {
+                let traits = NSFontManager.shared.traits(of: font)
+                if traits.contains(.boldFontMask), piece.contains("加粗") { hasBold = true }
+                if font.fontDescriptor.symbolicTraits.contains(.monoSpace), piece.contains("let x = 1") {
+                    hasMonospace = true
+                }
+            }
+            if attrs[.link] != nil, piece.contains("链接") { hasLink = true }
+        }
+        XCTAssertTrue(hasBold, "加粗应保留为粗体")
+        XCTAssertTrue(hasLink, "链接应保留为可点击链接")
+        XCTAssertTrue(hasMonospace, "代码应保留等宽字体")
+    }
+
+    func testPasteboardReaderKeepsHTML() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("ClipNestTest-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        let item = NSPasteboardItem()
+        item.setString("加粗 普通", forType: .string)
+        item.setString("<p><b>加粗</b> 普通</p>", forType: .html)
+        pasteboard.writeObjects([item])
+
+        let payload = PasteboardReader.read(from: pasteboard)
+        guard case .text(let rich)? = payload else {
+            return XCTFail("应识别为文本")
+        }
+        XCTAssertEqual(rich.text, "加粗 普通")
+        XCTAssertEqual(rich.html, "<p><b>加粗</b> 普通</p>")
+    }
+
+    func testMigratesLegacyDatabaseWithoutHTMLColumn() throws {
+        // 模拟旧版本数据库：没有 content_html 列
+        let legacyDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ClipNestLegacy-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacyDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: legacyDir) }
+
+        var db: OpaquePointer?
+        let dbURL = legacyDir.appendingPathComponent("clipnest.sqlite")
+        XCTAssertEqual(sqlite3_open(dbURL.path, &db), SQLITE_OK)
+        let legacySQL = """
+        CREATE TABLE items (
+            id TEXT PRIMARY KEY NOT NULL, type TEXT NOT NULL, content TEXT NOT NULL DEFAULT '',
+            url TEXT, image_file TEXT, image_width INTEGER, image_height INTEGER,
+            source_app TEXT, source_url TEXT, source_title TEXT, created_at REAL NOT NULL
+        );
+        INSERT INTO items (id, type, content, created_at) VALUES ('11111111-1111-1111-1111-111111111111', 'text', '旧数据', 1.0);
+        """
+        XCTAssertEqual(sqlite3_exec(db, legacySQL, nil, nil, nil), SQLITE_OK)
+        sqlite3_close(db)
+
+        let upgraded = try ItemStore(directory: legacyDir)
+        let items = try upgraded.fetch()
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items.first?.content, "旧数据")
+        XCTAssertNil(items.first?.contentHTML)
+
+        let newItem = try upgraded.addText("新数据", html: "<b>新数据</b>")
+        XCTAssertEqual(newItem.contentHTML, "<b>新数据</b>")
     }
 
     private func makePNG(width: Int, height: Int) throws -> Data {

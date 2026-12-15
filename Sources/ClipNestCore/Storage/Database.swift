@@ -66,6 +66,7 @@ final class Database {
             id TEXT PRIMARY KEY NOT NULL,
             type TEXT NOT NULL,
             content TEXT NOT NULL DEFAULT '',
+            content_html TEXT,
             url TEXT,
             image_file TEXT,
             image_width INTEGER,
@@ -79,5 +80,25 @@ final class Database {
         CREATE INDEX IF NOT EXISTS idx_items_type_created ON items(type, created_at DESC);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_items_url ON items(url) WHERE type = 'url' AND url IS NOT NULL;
         """)
+        // 旧库升级：补上 content_html 列
+        if try !columnExists(table: "items", column: "content_html") {
+            try exec("ALTER TABLE items ADD COLUMN content_html TEXT;")
+        }
+    }
+
+    private func columnExists(table: String, column: String) throws -> Bool {
+        try sync { db in
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "PRAGMA table_info(\(table))", -1, &stmt, nil) == SQLITE_OK, let stmt else {
+                return false
+            }
+            defer { sqlite3_finalize(stmt) }
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                if let text = sqlite3_column_text(stmt, 1), String(cString: text) == column {
+                    return true
+                }
+            }
+            return false
+        }
     }
 }

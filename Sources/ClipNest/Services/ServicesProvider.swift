@@ -12,9 +12,14 @@ final class ServicesProvider: NSObject {
         error: AutoreleasingUnsafeMutablePointer<NSString?>
     ) {
         guard let text = pboard.string(forType: .string)?.trimmedNonEmpty else { return }
+        // 服务转发过来的剪贴板若带 HTML/RTF，一并保存以保留排版
+        var html = pboard.string(forType: .html)?.trimmedNonEmpty
+        if html == nil, let rtf = pboard.data(forType: .rtf) {
+            html = RichTextRenderer.html(fromRTF: rtf)?.trimmedNonEmpty
+        }
         let source = PageContext.current()
         deliver { state in
-            state.captureText(text, source: source)
+            state.captureText(text, html: html, source: source)
         }
     }
 

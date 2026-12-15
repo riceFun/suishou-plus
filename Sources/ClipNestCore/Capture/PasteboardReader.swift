@@ -2,8 +2,19 @@ import Foundation
 import AppKit
 import UniformTypeIdentifiers
 
+public struct RichText: Sendable, Equatable {
+    public var text: String
+    /// 剪贴板里的 HTML 快照（或由 RTF 转成），用于保留排版
+    public var html: String?
+
+    public init(text: String, html: String? = nil) {
+        self.text = text
+        self.html = html
+    }
+}
+
 public enum PasteboardPayload {
-    case text(String)
+    case text(RichText)
     case url(URL, title: String?)
     case image(Data, caption: String)
 }
@@ -25,7 +36,7 @@ public enum PasteboardReader {
             }
             if let type = UTType(filenameExtension: fileURL.pathExtension), type.conforms(to: .text),
                let text = try? String(contentsOf: fileURL, encoding: .utf8), let clean = text.trimmedNonEmpty {
-                return .text(clean)
+                return .text(RichText(text: clean))
             }
             return nil
         }
@@ -40,11 +51,23 @@ public enum PasteboardReader {
             return .url(info.url, title: info.title)
         }
 
-        // 4) 纯文本
-        if let text = pasteboard.string(forType: .string)?.trimmedNonEmpty {
-            return .text(text)
+        // 4) 纯文本（有 HTML/RTF 时一并带上，保留排版）
+        if let rich = richText(from: pasteboard) {
+            return .text(rich)
         }
         return nil
+    }
+
+    private static func richText(from pasteboard: NSPasteboard) -> RichText? {
+        guard let text = pasteboard.string(forType: .string)?.trimmedNonEmpty else { return nil }
+        var html = pasteboard.string(forType: .html)?.trimmedNonEmpty
+        if html == nil, let rtf = pasteboard.data(forType: .rtf) {
+            html = RichTextRenderer.html(fromRTF: rtf)?.trimmedNonEmpty
+        }
+        if let current = html, current.count > 1_000_000 {
+            html = nil
+        }
+        return RichText(text: text, html: html)
     }
 
     // MARK: - 图片

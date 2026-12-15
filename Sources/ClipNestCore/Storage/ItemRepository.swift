@@ -25,7 +25,7 @@ public final class ItemStore: @unchecked Sendable {
     private let database: Database
     private let images: ImageStore
 
-    private static let columns = "id, type, content, url, image_file, image_width, image_height, source_app, source_url, source_title, created_at"
+    private static let columns = "id, type, content, url, image_file, image_width, image_height, source_app, source_url, source_title, created_at, content_html"
 
     public static func defaultDirectory() throws -> URL {
         let base = try FileManager.default.url(
@@ -99,18 +99,27 @@ public final class ItemStore: @unchecked Sendable {
     // MARK: - 写入
 
     @discardableResult
-    public func addText(_ raw: String, source: SourceInfo = .empty) throws -> Item {
+    public func addText(_ raw: String, html: String? = nil, source: SourceInfo = .empty) throws -> Item {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw StoreError.emptyContent }
         let item = Item(
             type: .text,
             content: text,
+            contentHTML: Self.cleanHTML(html),
             sourceApp: source.app,
             sourceURL: source.url,
             sourceTitle: source.title
         )
         try insert(item)
         return item
+    }
+
+    /// 富文本快照只接受合理大小；空串或异常大的内容回退为纯文本。
+    private static func cleanHTML(_ html: String?) -> String? {
+        guard let html else { return nil }
+        let trimmed = html.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 1_000_000 else { return nil }
+        return trimmed
     }
 
     /// 同一 URL 视为同一条：更新标题、来源和保存时间，不新增记录。
@@ -300,6 +309,7 @@ public final class ItemStore: @unchecked Sendable {
             id: id,
             type: type,
             content: columnText(stmt, 2) ?? "",
+            contentHTML: columnText(stmt, 11),
             url: columnText(stmt, 3),
             imageFile: columnText(stmt, 4),
             imageWidth: columnInt(stmt, 5),
@@ -318,7 +328,7 @@ public final class ItemStore: @unchecked Sendable {
     }
 
     private static func insert(_ item: Item, on db: OpaquePointer) throws {
-        let sql = "INSERT INTO items (\(columns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        let sql = "INSERT INTO items (\(columns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         let stmt = try prepare(sql, on: db)
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, item.id.uuidString)
@@ -332,6 +342,7 @@ public final class ItemStore: @unchecked Sendable {
         bindText(stmt, 9, item.sourceURL)
         bindText(stmt, 10, item.sourceTitle)
         sqlite3_bind_double(stmt, 11, item.createdAt.timeIntervalSince1970)
+        bindText(stmt, 12, item.contentHTML)
         guard sqlite3_step(stmt) == SQLITE_DONE else {
             throw StoreError.database(String(cString: sqlite3_errmsg(db)))
         }

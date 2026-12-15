@@ -42,6 +42,8 @@ public struct Item: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var type: ItemType
     public var content: String
+    /// 富文本快照（HTML），有值时详情页可按原文排版显示；为空则只有纯文本。
+    public var contentHTML: String?
     public var url: String?
     public var imageFile: String?
     public var imageWidth: Int?
@@ -55,6 +57,7 @@ public struct Item: Identifiable, Hashable, Sendable {
         id: UUID = UUID(),
         type: ItemType,
         content: String = "",
+        contentHTML: String? = nil,
         url: String? = nil,
         imageFile: String? = nil,
         imageWidth: Int? = nil,
@@ -67,6 +70,7 @@ public struct Item: Identifiable, Hashable, Sendable {
         self.id = id
         self.type = type
         self.content = content
+        self.contentHTML = contentHTML
         self.url = url
         self.imageFile = imageFile
         self.imageWidth = imageWidth
