@@ -8,7 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var hotKeyManager: HotKeyManager?
     private var floatingButton: FloatingButtonController?
-    weak var mainWindow: NSWindow?
+    /// 主窗口强引用：关闭后仍保留，便于悬浮按钮点击时重新显示；被 SwiftUI 释放时则走 openMainAction 重建
+    var mainWindow: NSWindow?
+    /// 由 ContentView 捕获的 SwiftUI openWindow 动作，窗口被销毁后用它重建主窗口
+    var openMainAction: (() -> Void)?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self

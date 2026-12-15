@@ -5,6 +5,7 @@ import ClipNestCore
 struct ContentView: View {
     @Environment(AppState.self) private var state
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -51,6 +52,10 @@ struct ContentView: View {
         }
         .tint(Brand.coral)
         .background(WindowAccessor())
+        .onAppear {
+            let open = openWindow
+            AppDelegate.shared?.openMainAction = { open(id: "main") }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.refreshAccessibility()
         }

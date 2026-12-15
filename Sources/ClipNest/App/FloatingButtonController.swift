@@ -9,6 +9,8 @@ final class FloatingButtonController: NSObject, NSWindowDelegate {
     private let side: CGFloat = 84
     private let originKey = "floatingButtonOrigin"
     private var dragAnchor: NSPoint?
+    private var pressLocation: NSPoint?
+    private var didDrag = false
     private var eventMonitor: Any?
 
     init(appState: AppState) {
@@ -103,22 +105,45 @@ final class FloatingButtonController: NSObject, NSWindowDelegate {
                 x: NSEvent.mouseLocation.x - panel.frame.origin.x,
                 y: NSEvent.mouseLocation.y - panel.frame.origin.y
             )
+            pressLocation = NSEvent.mouseLocation
+            didDrag = false
         case .leftMouseDragged:
             guard let anchor = dragAnchor else { return }
             let mouse = NSEvent.mouseLocation
+            if let press = pressLocation, hypot(mouse.x - press.x, mouse.y - press.y) > 4 {
+                didDrag = true
+            }
+            guard didDrag else { return }
             panel.setFrameOrigin(NSPoint(x: mouse.x - anchor.x, y: mouse.y - anchor.y))
         case .leftMouseUp:
+            let wasClick = !didDrag
             dragAnchor = nil
-            saveOrigin()
+            pressLocation = nil
+            didDrag = false
+            if wasClick {
+                openMainWindow()
+            } else {
+                saveOrigin()
+            }
         default:
             break
         }
     }
 
+    /// 点击悬浮按钮：把主窗口带到前台；若窗口已被关闭/销毁则重新创建
     private func openMainWindow() {
         NSApp.activate(ignoringOtherApps: true)
         if let window = AppDelegate.shared?.mainWindow {
+            if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
+            if window.isVisible { return }
+        }
+        if let open = AppDelegate.shared?.openMainAction {
+            open()
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+                AppDelegate.shared?.mainWindow?.makeKeyAndOrderFront(nil)
+            }
         }
     }
 
@@ -218,7 +243,6 @@ struct FloatingDropView: View {
         .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isTargeted)
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .onHover { isHovering = $0 }
-        .onTapGesture { onOpen() }
         .onDrop(of: [.image, .url, .plainText, .fileURL], isTargeted: $isTargeted) { providers in
             pendingDropAt = Date()
             DropCapture.handle(providers: providers, state: state)
