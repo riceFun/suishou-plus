@@ -1,0 +1,99 @@
+# ClipNest
+
+本地 Mac 收藏工具：快速保存最近看到的**文案、图片、网址**。全部数据只存在本机，没有任何网络请求。
+
+## 功能
+
+- 收藏列表，按类型（全部 / 文案 / 图片 / 网址）筛选
+- 搜索：正文、网址、来源页面标题、来源 App
+- 预览：文案全文（可选中复制）、图片原图、网址卡片（标题 + 链接，一键打开）
+- 删除：条目右键、Delete 键、详情页按钮；图片文件一并删除
+- 每条记录保存时间（`yyyy/MM/dd HH:mm`）、来源 App、来源页面标题与链接
+- 图片原图存本地文件；网址记录标题与链接（同一 URL 再次收藏只更新标题/来源/时间）
+
+## 保存入口
+
+| 入口 | 操作 | 能存什么 | 依赖 |
+|---|---|---|---|
+| **系统服务（右键）** | 浏览器里选中文字 / 图片后：右键 ▸ 服务 ▸ 收藏到 ClipNest | 文本（显示为「收藏到 ClipNest」）、图片、链接 | macOS 的「服务」子菜单由浏览器提供；Safari 有，Chrome 不提供「服务」子菜单 |
+| **⌥⌘S 抓取选中内容** | 任意 App 选中内容后按下；没有选中时保存当前页网址 | 文本、当前页网址 | 辅助功能权限（读 AX；读不到时模拟 ⌘C 并恢复剪贴板） |
+| **⌥⌘V 保存剪贴板** | 复制后按下 | 文本 / 链接 / 图片自动识别；也支持 Finder 里复制的图片或文本文件 | 无 |
+| **拖拽** | 图片、链接、文字拖进主窗口 | 全部 | 无 |
+| **菜单栏图标** | 打开主窗口、保存剪贴板、抓取选中内容、权限状态、设置 | — | 无 |
+
+> macOS 不允许第三方 App 往其他 App 的右键菜单一级注入菜单项。真正随浏览器右键出现的是「服务」子菜单（Safari 可用）；Chrome 里用 ⌥⌘S 替代，效果等同于右键保存当前选中内容。
+
+## 首次使用
+
+1. 运行 `open dist/ClipNest.app`（首次启动后系统会登记本 App 的服务入口）。
+2. 按 ⌥⌘S 前需授权辅助功能：主窗口顶部横幅点「去授权」→ 系统设置 → 隐私与安全性 → 辅助功能 → 打开 ClipNest。
+   未授权时 ⌥⌘S 不可用，但 ⌥⌘V、Safari 服务菜单、拖拽都正常。
+3. Safari：选中文字右键 ▸ 服务 ▸ 收藏到 ClipNest。若菜单里暂时没有，先打开一次 ClipNest；仍没有则在 系统设置 → 键盘 → 键盘快捷键 → 服务 里确认已勾选。
+
+## 构建
+
+环境：macOS 14+，Xcode（Swift 5.10+）。无第三方依赖。
+
+```bash
+./Scripts/build_app.sh          # 生成 dist/ClipNest.app（ad-hoc 签名）
+open dist/ClipNest.app
+swift test --disable-sandbox    # 运行 ClipNestCore 单元测试
+```
+
+重新生成图标（可选）：
+
+```bash
+swift Scripts/make_icon.swift /tmp/AppIcon.iconset
+iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
+```
+
+> 本机 SwiftPM 的 manifest 编译沙箱不可用，因此构建与测试都带 `--disable-sandbox`。
+> ad-hoc 签名下，每次重新构建后系统可能要求重新授予辅助功能权限。
+
+## 数据位置
+
+```
+~/Library/Application Support/ClipNest/
+├── clipnest.sqlite     # 条目元数据（WAL 模式）
+└── images/             # 图片原文件（PNG/JPEG/GIF/HEIC 原样保存，其它格式转 PNG）
+```
+
+数据表 `items`：`id, type(text|image|url), content, url, image_file, image_width, image_height,
+source_app, source_url, source_title, created_at`。搜索为参数化 `LIKE`（已转义 `% _ \`）。
+
+## 项目结构
+
+```
+ClipNest/
+├── Package.swift
+├── Resources/Info.plist               # NSServices 声明
+├── Resources/AppIcon.icns
+├── Scripts/build_app.sh               # 构建 + 组装 .app + lsregister + ad-hoc 签名
+├── Scripts/make_icon.swift
+├── Sources/
+│   ├── ClipNestCore/                  # 库（模型 / 存储 / 抓取）
+│   │   ├── Models/Item.swift
+│   │   ├── Storage/Database.swift     # libsqlite3 薄封装：单连接 + 串行队列 + WAL
+│   │   ├── Storage/ItemRepository.swift  # ItemStore：增删查、筛选、搜索、URL 去重
+│   │   ├── Storage/ImageStore.swift   # 原图落盘、格式归一、尺寸、缩略图缓存
+│   │   └── Capture/
+│   │       ├── PasteboardReader.swift # 剪贴板内容识别
+│   │       ├── AXContext.swift        # AX 读选中文本 / 网页地址与标题
+│   │       ├── SelectionReader.swift  # AX 失败时模拟 ⌘C 并恢复剪贴板
+│   │       └── PageContext.swift      # 来源 App / 页面信息
+│   └── ClipNest/                      # 可执行 App（SwiftUI）
+│       ├── App/ClipNestApp.swift      # Window + MenuBarExtra + Settings 场景
+│       ├── App/AppDelegate.swift      # servicesProvider 注册、全局热键注册
+│       ├── App/AppState.swift         # @Observable 全局状态与所有保存/删除流程
+│       ├── HotKey/HotKeyManager.swift # Carbon 全局热键 ⌥⌘S / ⌥⌘V
+│       ├── Services/ServicesProvider.swift # 三个 @objc 服务方法
+│       └── Views/                     # ContentView / Sidebar / 列表 / 详情 / 设置 / 菜单栏 / 拖拽
+└── Tests/ClipNestCoreTests/ItemStoreTests.swift
+```
+
+## 已知限制
+
+- 右键「服务」菜单由各浏览器自行决定：Safari 提供；Chrome / Edge 不提供。Chrome 用 ⌥⌘S 替代（选中文字后按下即可）。
+- 服务入口只带得过来文本 / 图片 / 链接本身，来源页面 URL 尽力通过 AX 获取（需要辅助功能权限），拿不到时只记录来源 App。
+- ⌥⌘S 在没有辅助功能权限时只提示授权，不会读取其他 App 的选中内容。
+- 修改快捷键、改变存储目录、FTS5 全文搜索未实现，可在 `AppDelegate` / `ItemStore` 上扩展。

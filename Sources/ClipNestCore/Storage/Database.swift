@@ -1,0 +1,83 @@
+import Foundation
+import SQLite3
+
+public enum StoreError: LocalizedError, Equatable {
+    case database(String)
+    case image(String)
+    case emptyContent
+    case invalidURL
+
+    public var errorDescription: String? {
+        switch self {
+        case .database(let message): return "数据库错误：\(message)"
+        case .image(let message): return "图片处理失败：\(message)"
+        case .emptyContent: return "没有可保存的内容"
+        case .invalidURL: return "不是有效的网址"
+        }
+    }
+}
+
+let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
+/// 对系统 libsqlite3 的极薄封装：单连接 + 串行队列。
+final class Database {
+    private var handle: OpaquePointer?
+    private let queue = DispatchQueue(label: "com.clipnest.database")
+
+    init(url: URL) throws {
+        var db: OpaquePointer?
+        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+        guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK, let opened = db else {
+            let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "未知错误"
+            if let db { sqlite3_close(db) }
+            throw StoreError.database("打开失败：\(message)")
+        }
+        self.handle = opened
+        try exec("PRAGMA journal_mode=WAL;")
+        try exec("PRAGMA synchronous=NORMAL;")
+        try migrate()
+    }
+
+    deinit {
+        if let handle { sqlite3_close(handle) }
+    }
+
+    func sync<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
+        try queue.sync {
+            guard let handle else { throw StoreError.database("数据库未打开") }
+            return try body(handle)
+        }
+    }
+
+    func exec(_ sql: String) throws {
+        try sync { db in
+            var err: UnsafeMutablePointer<CChar>?
+            if sqlite3_exec(db, sql, nil, nil, &err) != SQLITE_OK {
+                let message = err.map { String(cString: $0) } ?? "未知错误"
+                if let err { sqlite3_free(err) }
+                throw StoreError.database(message)
+            }
+        }
+    }
+
+    private func migrate() throws {
+        try exec("""
+        CREATE TABLE IF NOT EXISTS items (
+            id TEXT PRIMARY KEY NOT NULL,
+            type TEXT NOT NULL,
+            content TEXT NOT NULL DEFAULT '',
+            url TEXT,
+            image_file TEXT,
+            image_width INTEGER,
+            image_height INTEGER,
+            source_app TEXT,
+            source_url TEXT,
+            source_title TEXT,
+            created_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_items_type_created ON items(type, created_at DESC);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_items_url ON items(url) WHERE type = 'url' AND url IS NOT NULL;
+        """)
+    }
+}

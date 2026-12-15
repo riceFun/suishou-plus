@@ -1,0 +1,221 @@
+import SwiftUI
+import Observation
+import AppKit
+import ClipNestCore
+
+@MainActor
+@Observable
+final class AppState {
+    static let shared = AppState()
+
+    let store: ItemStore
+
+    var items: [Item] = []
+    var counts: ItemStore.Counts = .init()
+    var filter: ItemType?
+    var searchText: String = ""
+    var selectedID: UUID?
+    var toast: String?
+    var startupError: String?
+    var accessibilityTrusted: Bool = SelectionReader.isAccessibilityTrusted
+
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
+
+    private init() {
+        let base: URL
+        do {
+            base = try ItemStore.defaultDirectory()
+        } catch {
+            base = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+                .appendingPathComponent("ClipNest", isDirectory: true)
+        }
+        do {
+            store = try ItemStore(directory: base)
+        } catch {
+            let fallback = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+                .appendingPathComponent("ClipNest-fallback", isDirectory: true)
+            // 临时目录都打不开属于不可恢复的环境问题
+            store = try! ItemStore(directory: fallback)
+            startupError = "默认数据目录不可用，已回退到临时目录：\(error.localizedDescription)"
+        }
+        reload()
+    }
+
+    // MARK: - 查询与筛选
+
+    var selectedItem: Item? {
+        guard let selectedID else { return nil }
+        return items.first { $0.id == selectedID }
+    }
+
+    var isSearching: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func reload() {
+        do {
+            items = try store.fetch(type: filter, query: searchText)
+            counts = try store.counts()
+            if let selectedID, !items.contains(where: { $0.id == selectedID }) {
+                self.selectedID = nil
+            }
+        } catch {
+            showToast("读取失败：\(error.localizedDescription)")
+        }
+    }
+
+    func setFilter(_ type: ItemType?) {
+        guard filter != type else { return }
+        filter = type
+        reload()
+    }
+
+    func refreshAccessibility() {
+        accessibilityTrusted = SelectionReader.isAccessibilityTrusted
+    }
+
+    // MARK: - 保存
+
+    func captureText(_ text: String, source: SourceInfo) {
+        do {
+            let item = try store.addText(text, source: source)
+            didSave(item)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func captureURL(_ raw: String, title: String?, source: SourceInfo) {
+        do {
+            let item = try store.addURL(raw, title: title, source: source)
+            didSave(item)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func captureImage(data: Data, caption: String = "", source: SourceInfo) {
+        do {
+            let item = try store.addImage(data: data, caption: caption, source: source)
+            didSave(item)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func capturePayload(_ payload: PasteboardPayload, source: SourceInfo) {
+        switch payload {
+        case .text(let text):
+            captureText(text, source: source)
+        case .url(let url, let title):
+            captureURL(url.absoluteString, title: title, source: source)
+        case .image(let data, let caption):
+            captureImage(data: data, caption: caption, source: source)
+        }
+    }
+
+    /// 全局快捷键 ⌥⌘V：保存剪贴板当前内容。
+    func captureClipboard() {
+        guard let payload = PasteboardReader.read() else {
+            showToast("剪贴板里没有可保存的内容")
+            return
+        }
+        let source = PageContext.current()
+        capturePayload(payload, source: source)
+    }
+
+    /// 全局快捷键 ⌥⌘S：抓取当前选中内容；没有选中文本时保存当前页网址。
+    func captureSelection() {
+        let snapshot = SelectionReader.capture()
+        let source = SourceInfo(app: snapshot.appName, url: snapshot.pageURL, title: snapshot.pageTitle)
+
+        if let text = snapshot.text {
+            captureText(text, source: source)
+            return
+        }
+        if let pageURL = snapshot.pageURL {
+            captureURL(pageURL, title: snapshot.pageTitle, source: source)
+            return
+        }
+        if !SelectionReader.isAccessibilityTrusted {
+            showToast("需要辅助功能权限才能读取选中内容，请到设置中授权")
+        } else {
+            showToast("没有选中可保存的内容")
+        }
+    }
+
+    private func didSave(_ item: Item) {
+        if let filter, filter != item.type {
+            self.filter = nil
+        }
+        selectedID = item.id
+        reload()
+        switch item.type {
+        case .text: showToast("已收藏文案")
+        case .image: showToast("已收藏图片")
+        case .url: showToast("已收藏网址")
+        }
+    }
+
+    // MARK: - 删除
+
+    func deleteSelected() {
+        guard let item = selectedItem else { return }
+        delete(item)
+    }
+
+    func delete(_ item: Item) {
+        do {
+            try store.delete(id: item.id)
+            if selectedID == item.id { selectedID = nil }
+            reload()
+            showToast("已删除")
+        } catch {
+            showToast("删除失败：\(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - 条目操作
+
+    func copy(_ item: Item) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        switch item.type {
+        case .text:
+            pasteboard.setString(item.content, forType: .string)
+        case .url:
+            pasteboard.setString(item.url ?? "", forType: .string)
+        case .image:
+            guard let image = store.image(for: item) else { return }
+            pasteboard.writeObjects([image])
+        }
+        showToast("已复制到剪贴板")
+    }
+
+    func openURL(_ string: String?) {
+        guard let string, let url = URL(string: string) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    func reveal(_ item: Item) {
+        if let fileURL = store.imageFileURL(for: item) {
+            NSWorkspace.shared.activateFileViewerSelecting([fileURL])
+        }
+    }
+
+    func openDataDirectory() {
+        NSWorkspace.shared.open(store.directory)
+    }
+
+    // MARK: - 提示
+
+    func showToast(_ message: String) {
+        toast = message
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+}

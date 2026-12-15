@@ -1,0 +1,250 @@
+import SwiftUI
+import ClipNestCore
+
+struct DetailView: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        if let item = state.selectedItem {
+            VStack(spacing: 0) {
+                header(for: item)
+                Divider()
+                preview(for: item)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
+                MetadataBar(item: item)
+            }
+        } else {
+            DetailEmptyView()
+        }
+    }
+
+    // MARK: - 顶部操作栏
+
+    private func header(for item: Item) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: item.type.symbolName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text(item.type.title)
+                .font(.system(size: 12, weight: .semibold))
+            Text(item.timeText)
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            actions(for: item)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private func actions(for item: Item) -> some View {
+        switch item.type {
+        case .text:
+            Button { state.copy(item) } label: {
+                Label("复制文案", systemImage: "doc.on.doc")
+            }
+        case .image:
+            Button { state.reveal(item) } label: {
+                Label("在 Finder 中显示", systemImage: "folder")
+            }
+            Button { state.copy(item) } label: {
+                Label("复制图片", systemImage: "doc.on.doc")
+            }
+        case .url:
+            Button { state.openURL(item.url) } label: {
+                Label("打开链接", systemImage: "arrow.up.right.square")
+            }
+            Button { state.copy(item) } label: {
+                Label("复制链接", systemImage: "doc.on.doc")
+            }
+        }
+        Button(role: .destructive) { state.delete(item) } label: {
+            Label("删除", systemImage: "trash")
+        }
+        .help("删除这条收藏")
+    }
+
+    // MARK: - 预览
+
+    @ViewBuilder
+    private func preview(for item: Item) -> some View {
+        switch item.type {
+        case .text:
+            ScrollView {
+                Text(item.content)
+                    .font(.system(size: 14))
+                    .lineSpacing(5)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(22)
+            }
+        case .image:
+            imagePreview(for: item)
+        case .url:
+            urlPreview(for: item)
+        }
+    }
+
+    @ViewBuilder
+    private func imagePreview(for item: Item) -> some View {
+        if let image = state.store.image(for: item) {
+            GeometryReader { geo in
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .padding(20)
+        } else {
+            ContentUnavailableView(
+                "图片文件缺失",
+                systemImage: "photo.badge.exclamationmark",
+                description: Text("本地图片文件可能已被移动或删除")
+            )
+        }
+    }
+
+    private func urlPreview(for item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.teal.opacity(0.14))
+                        .frame(width: 46, height: 46)
+                    Image(systemName: "globe")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.teal)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.displayTitle)
+                        .font(.system(size: 17, weight: .semibold))
+                        .lineLimit(3)
+                        .textSelection(.enabled)
+                    if let url = item.url {
+                        Text(url)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .lineLimit(3)
+                    }
+                }
+            }
+            HStack(spacing: 10) {
+                Button { state.openURL(item.url) } label: {
+                    Label("打开链接", systemImage: "arrow.up.right.square")
+                }
+                .buttonStyle(.borderedProminent)
+                Button { state.copy(item) } label: {
+                    Label("复制链接", systemImage: "doc.on.doc")
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(24)
+    }
+}
+
+// MARK: - 元数据栏
+
+struct MetadataBar: View {
+    @Environment(AppState.self) private var state
+    let item: Item
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            row(label: "保存时间") {
+                Text(item.timeText)
+                    .font(.system(size: 11).monospacedDigit())
+            }
+            row(label: "来源") {
+                Text(item.sourceApp ?? "未记录")
+                    .font(.system(size: 11))
+            }
+            if let sourceURL = item.sourceURL {
+                row(label: "来源页面") {
+                    Button {
+                        state.openURL(sourceURL)
+                    } label: {
+                        Text(sourceLabel(sourceURL))
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color.accentColor)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .buttonStyle(.plain)
+                    .help(sourceURL)
+                }
+            }
+            if item.type == .image, let width = item.imageWidth, let height = item.imageHeight {
+                row(label: "尺寸") {
+                    Text("\(width) × \(height) 像素")
+                        .font(.system(size: 11))
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+    }
+
+    private func row(label: String, @ViewBuilder value: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(width: 56, alignment: .leading)
+            value()
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func sourceLabel(_ sourceURL: String) -> String {
+        let host = URL(string: sourceURL)?.host ?? sourceURL
+        if let title = item.sourceTitle, !title.isEmpty {
+            return "\(title) · \(host)"
+        }
+        return sourceURL
+    }
+}
+
+// MARK: - 未选中状态
+
+struct DetailEmptyView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "tray.and.arrow.down")
+                .font(.system(size: 38, weight: .ultraLight))
+                .foregroundStyle(.secondary)
+            Text("选择一条收藏查看预览")
+                .font(.system(size: 15, weight: .medium))
+            VStack(alignment: .leading, spacing: 8) {
+                tip("⌥⌘S", "抓取当前选中的文案；没有选中时保存当前页网址")
+                tip("⌥⌘V", "保存剪贴板里的文案、图片或网址")
+                tip("右键 ▸ 服务", "Safari 中选中文字或图片：收藏到 ClipNest")
+                tip("拖拽", "把图片、链接或文字拖进窗口即可保存")
+            }
+            .padding(14)
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func tip(_ key: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(key)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
