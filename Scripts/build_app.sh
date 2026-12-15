@@ -32,7 +32,17 @@ fi
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 "$LSREGISTER" -f "$APP" >/dev/null 2>&1 || true
 
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "警告：codesign 失败，应用仍可尝试直接运行" >&2
+# 签名：优先用本机 Apple Development 证书。
+# TCC 辅助功能授权按「证书 + Bundle ID」记忆，重建二进制不会失效；
+# ad-hoc 签名按 cdhash 记忆，每次重建都要重新授权。
+# 可用 SIGN_IDENTITY="..." 指定其它签名身份；找不到证书时回退 ad-hoc。
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')}"
+if [ -n "$IDENTITY" ] && codesign --force --deep --sign "$IDENTITY" "$APP" >/dev/null 2>&1; then
+  echo "签名：$IDENTITY"
+else
+  codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "警告：codesign 失败" >&2
+  echo "签名：ad-hoc（重建后可能需要在系统设置里重新开关辅助功能授权）" >&2
+fi
 
 echo "已生成：$APP"
 echo "运行：open \"$APP\""

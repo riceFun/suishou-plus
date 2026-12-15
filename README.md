@@ -55,7 +55,7 @@ iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
 ```
 
 > 本机 SwiftPM 的 manifest 编译沙箱不可用，因此构建与测试都带 `--disable-sandbox`。
-> ad-hoc 签名下，每次重新构建后系统可能要求重新授予辅助功能权限。
+> 签名：`build_app.sh` 自动选用本机 Apple Development 证书（可用 `SIGN_IDENTITY` 指定其它身份）。证书签名的 designated requirement 按「Bundle ID + 证书」记忆，重建二进制后辅助功能授权不失效；找不到证书时回退 ad-hoc，此时每次重建都要在系统设置里把「随手+」的辅助功能开关关一下再打开。
 
 ## 数据位置
 
