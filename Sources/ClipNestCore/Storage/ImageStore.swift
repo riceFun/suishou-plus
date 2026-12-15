@@ -11,12 +11,17 @@ public struct StoredImage: Sendable {
 /// 图片文件本地存储：PNG/JPEG/GIF/HEIC 原样保存，其余格式统一转 PNG。
 final class ImageStore {
     let directory: URL
-    private let cache = NSCache<NSString, NSImage>()
+    // 缩略图与整图分开缓存，并按解码后的字节数设上限，长期浏览大量图片也不会无限吃内存
+    private let thumbCache = NSCache<NSString, NSImage>()
+    private let imageCache = NSCache<NSString, NSImage>()
 
     init(directory: URL) throws {
         self.directory = directory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        cache.countLimit = 200
+        thumbCache.countLimit = 400
+        thumbCache.totalCostLimit = 16 * 1024 * 1024
+        imageCache.countLimit = 12
+        imageCache.totalCostLimit = 48 * 1024 * 1024
     }
 
     func url(forFile file: String) -> URL {
@@ -67,20 +72,23 @@ final class ImageStore {
     }
 
     func delete(file: String) {
-        cache.removeObject(forKey: file as NSString)
+        imageCache.removeObject(forKey: file as NSString)
+        thumbCache.removeObject(forKey: "thumb-120-\(file)" as NSString)
         try? FileManager.default.removeItem(at: url(forFile: file))
     }
 
     func image(file: String) -> NSImage? {
-        if let cached = cache.object(forKey: file as NSString) { return cached }
+        if let cached = imageCache.object(forKey: file as NSString) { return cached }
         guard let image = NSImage(contentsOf: url(forFile: file)) else { return nil }
-        cache.setObject(image, forKey: file as NSString)
+        let rep = image.representations.first
+        let cost = max(1, (rep?.pixelsWide ?? 0) * (rep?.pixelsHigh ?? 0) * 4)
+        imageCache.setObject(image, forKey: file as NSString, cost: cost)
         return image
     }
 
     func thumbnail(file: String, maxPixel: Int) -> NSImage? {
         let key = "thumb-\(maxPixel)-\(file)" as NSString
-        if let cached = cache.object(forKey: key) { return cached }
+        if let cached = thumbCache.object(forKey: key) { return cached }
         guard let source = CGImageSourceCreateWithURL(url(forFile: file) as CFURL, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -89,7 +97,7 @@ final class ImageStore {
         ]
         guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
         let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
-        cache.setObject(image, forKey: key)
+        thumbCache.setObject(image, forKey: key, cost: max(1, cg.width * cg.height * 4))
         return image
     }
 }

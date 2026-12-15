@@ -12,7 +12,12 @@ public enum RichTextRenderer {
         }
     }
 
-    private static let cache = NSCache<NSString, NSAttributedString>()
+    private static let cache: NSCache<NSString, NSAttributedString> = {
+        let cache = NSCache<NSString, NSAttributedString>()
+        cache.countLimit = 40
+        cache.totalCostLimit = 24 * 1024 * 1024
+        return cache
+    }()
 
     /// 把保存的 HTML 片段渲染成富文本；解析失败返回 nil（调用方退回纯文本显示）。
     public static func attributedString(html: String) -> NSAttributedString? {
@@ -30,7 +35,7 @@ public enum RichTextRenderer {
         ) else { return nil }
 
         let normalized = normalize(raw)
-        cache.setObject(normalized, forKey: key)
+        cache.setObject(normalized, forKey: key, cost: normalized.length * 32)
         return normalized
     }
 
