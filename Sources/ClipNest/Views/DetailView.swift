@@ -5,6 +5,14 @@ struct DetailView: View {
     @Environment(AppState.self) private var state
     @State private var showRichText = true
 
+    // 文案编辑状态
+    @State private var isEditing = false
+    @State private var editItemID: UUID?
+    @State private var editingHasHTML = false
+    @State private var editorInitial: NSAttributedString?
+    @State private var latestEdit: NSAttributedString?
+    @State private var saveTask: Task<Void, Never>?
+
     var body: some View {
         if let item = state.selectedItem {
             VStack(spacing: 0) {
@@ -16,7 +24,13 @@ struct DetailView: View {
                 MetadataBar(item: item)
             }
             .onChange(of: item.id) { _, _ in
+                flushEditing()
                 showRichText = true
+                isEditing = false
+                editItemID = nil
+                editingHasHTML = false
+                editorInitial = nil
+                latestEdit = nil
             }
         } else {
             DetailEmptyView()
@@ -35,7 +49,7 @@ struct DetailView: View {
             Text(item.timeText)
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(.secondary)
-            if item.type == .text, item.contentHTML != nil {
+            if item.type == .text, item.contentHTML != nil, !isEditing {
                 Picker("显示方式", selection: $showRichText) {
                     Text("排版").tag(true)
                     Text("纯文本").tag(false)
@@ -57,6 +71,17 @@ struct DetailView: View {
     private func actions(for item: Item) -> some View {
         switch item.type {
         case .text:
+            if isEditing {
+                Button { finishEditing() } label: {
+                    Label("完成", systemImage: "checkmark.circle.fill")
+                }
+                .help("完成编辑（修改会自动保存）")
+            } else {
+                Button { startEditing(item) } label: {
+                    Label("编辑", systemImage: "pencil")
+                }
+                .help("编辑这条文案")
+            }
             Button { state.copy(item) } label: {
                 Label("复制文案", systemImage: "doc.on.doc")
             }
@@ -97,7 +122,12 @@ struct DetailView: View {
 
     @ViewBuilder
     private func textPreview(for item: Item) -> some View {
-        if showRichText, let html = item.contentHTML, let attributed = RichTextRenderer.attributedString(html: html) {
+        if isEditing, let initial = editorInitial {
+            RichTextEditor(attributed: initial) { updated in
+                handleEditorChange(updated)
+            }
+            .id(editItemID)
+        } else if showRichText, let html = item.contentHTML, let attributed = RichTextRenderer.attributedString(html: html) {
             RichTextPreview(attributed: attributed) { url in
                 NSWorkspace.shared.open(url)
             }
@@ -111,6 +141,63 @@ struct DetailView: View {
                     .padding(22)
             }
         }
+    }
+
+    // MARK: - 编辑文案
+
+    private func startEditing(_ item: Item) {
+        guard item.type == .text else { return }
+        editingHasHTML = item.contentHTML != nil
+        let attributed: NSAttributedString
+        if let html = item.contentHTML, let rich = RichTextRenderer.attributedString(html: html) {
+            attributed = rich
+        } else {
+            attributed = RichTextRenderer.plainAttributed(item.content)
+        }
+        editorInitial = attributed
+        latestEdit = attributed
+        editItemID = item.id
+        isEditing = true
+    }
+
+    private func handleEditorChange(_ updated: NSAttributedString) {
+        latestEdit = updated
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard !Task.isCancelled else { return }
+            commitEdit(announce: false)
+        }
+    }
+
+    /// 立即保存当前编辑内容
+    private func commitEdit(announce: Bool) {
+        guard let id = editItemID, let attributed = latestEdit else { return }
+        let plain = attributed.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !plain.isEmpty else {
+            if announce { state.showToast("内容不能为空，未保存") }
+            return
+        }
+        let html = editingHasHTML ? RichTextRenderer.html(from: attributed) : nil
+        state.updateText(id: id, plain: plain, html: html, announce: announce)
+    }
+
+    private func flushEditing() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard isEditing else { return }
+        commitEdit(announce: false)
+    }
+
+    private func finishEditing() {
+        saveTask?.cancel()
+        saveTask = nil
+        commitEdit(announce: true)
+        isEditing = false
+        editItemID = nil
+        editingHasHTML = false
+        editorInitial = nil
+        latestEdit = nil
     }
 
     @ViewBuilder

@@ -39,6 +39,33 @@ public enum RichTextRenderer {
         return normalized
     }
 
+    /// 编辑用：纯文本 → 与详情页纯文本预览一致的富文本属性串
+    public static func plainAttributed(_ text: String) -> NSAttributedString {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 5
+        return NSAttributedString(
+            string: text,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 14),
+                .foregroundColor: NSColor.labelColor,
+                .paragraphStyle: style,
+            ]
+        )
+    }
+
+    /// 编辑后保存：富文本属性串 → HTML 快照
+    public static func html(from attributed: NSAttributedString) -> String? {
+        guard attributed.length > 0 else { return nil }
+        guard let data = try? attributed.data(
+            from: NSRange(location: 0, length: attributed.length),
+            documentAttributes: [
+                .documentType: NSAttributedString.DocumentType.html,
+                .characterEncoding: String.Encoding.utf8.rawValue,
+            ]
+        ) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     /// 只有 RTF 的剪贴板来源：转成 HTML 后再统一按 HTML 保存与渲染。
     public static func html(fromRTF rtf: Data) -> String? {
         guard let attributed = try? NSAttributedString(

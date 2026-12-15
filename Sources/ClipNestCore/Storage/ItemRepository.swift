@@ -77,6 +77,36 @@ public final class ItemStore: @unchecked Sendable {
         }
     }
 
+    public func item(id: UUID) throws -> Item? {
+        try database.sync { db in
+            let stmt = try Self.prepare("SELECT \(Self.columns) FROM items WHERE id = ? LIMIT 1", on: db)
+            defer { sqlite3_finalize(stmt) }
+            Self.bindText(stmt, 1, id.uuidString)
+            guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+            return Self.readItem(stmt)
+        }
+    }
+
+    /// 更新一条文本收藏的正文与富文本快照；保存时间、来源保持不变
+    @discardableResult
+    public func updateText(id: UUID, plain: String, html: String? = nil) throws -> Item? {
+        let text = plain.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw StoreError.emptyContent }
+        let cleanHTML = Self.cleanHTML(html)
+        try database.sync { db in
+            let stmt = try Self.prepare("UPDATE items SET content = ?, content_html = ? WHERE id = ? AND type = 'text'", on: db)
+            defer { sqlite3_finalize(stmt) }
+            Self.bindText(stmt, 1, text)
+            Self.bindText(stmt, 2, cleanHTML)
+            Self.bindText(stmt, 3, id.uuidString)
+            guard sqlite3_step(stmt) == SQLITE_DONE else {
+                throw StoreError.database(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+        guard let updated = try item(id: id), updated.type == .text else { return nil }
+        return updated
+    }
+
     public func counts() throws -> Counts {
         try database.sync { db in
             let stmt = try Self.prepare("SELECT type, COUNT(*) FROM items GROUP BY type", on: db)

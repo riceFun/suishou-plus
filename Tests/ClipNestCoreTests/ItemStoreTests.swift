@@ -195,6 +195,42 @@ final class ItemStoreTests: XCTestCase {
         XCTAssertEqual(calendar.startOfDay(for: groups[2].day), date(2026, 12, 13, 0, 0))
     }
 
+    func testUpdateTextKeepsMetadataAndCanClearRichSnapshot() throws {
+        let source = SourceInfo(app: "Safari", url: "https://example.com/a", title: "示例")
+        let item = try store.addText("原始文案", html: "<b>原始文案</b>", source: source)
+
+        let updated = try XCTUnwrap(try store.updateText(
+            id: item.id,
+            plain: "修改后的文案\n第二行",
+            html: "<b>修改后的文案</b><br>第二行"
+        ))
+        XCTAssertEqual(updated.content, "修改后的文案\n第二行")
+        XCTAssertEqual(updated.contentHTML, "<b>修改后的文案</b><br>第二行")
+        XCTAssertEqual(updated.sourceApp, "Safari")
+        XCTAssertEqual(updated.sourceTitle, "示例")
+        XCTAssertEqual(updated.createdAt.timeIntervalSince1970, item.createdAt.timeIntervalSince1970, accuracy: 0.001)
+
+        let fetched = try XCTUnwrap(try store.item(id: item.id))
+        XCTAssertEqual(fetched.content, "修改后的文案\n第二行")
+
+        let cleared = try XCTUnwrap(try store.updateText(id: item.id, plain: "纯文本", html: nil))
+        XCTAssertNil(cleared.contentHTML)
+        XCTAssertEqual(cleared.content, "纯文本")
+
+        XCTAssertThrowsError(try store.updateText(id: item.id, plain: "   ", html: nil))
+        XCTAssertNil(try store.updateText(id: UUID(), plain: "x", html: nil))
+
+        let urlItem = try store.addURL("https://example.com/u", title: "链接")
+        XCTAssertNil(try store.updateText(id: urlItem.id, plain: "x", html: nil))
+    }
+
+    func testEditedAttributedRoundTripsThroughHTML() throws {
+        let plain = RichTextRenderer.plainAttributed("编辑后的文案 第二行")
+        let html = try XCTUnwrap(RichTextRenderer.html(from: plain))
+        let attr = try XCTUnwrap(RichTextRenderer.attributedString(html: html))
+        XCTAssertTrue(attr.string.contains("编辑后的文案 第二行"))
+    }
+
     func testPasteboardReaderKeepsHTML() throws {
         let pasteboard = NSPasteboard(name: NSPasteboard.Name("ClipNestTest-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }

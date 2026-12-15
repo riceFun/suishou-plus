@@ -64,6 +64,23 @@ final class AppState {
     func resetHotKey(_ kind: HotKeyKind) -> Bool {
         setHotKey(kind, to: kind.defaultConfig)
     }
+
+    /// 保存对文本收藏的编辑（自动保存时 announce=false 不弹提示）
+    @discardableResult
+    func updateText(id: UUID, plain: String, html: String?, announce: Bool = true) -> Bool {
+        do {
+            guard let updated = try store.updateText(id: id, plain: plain, html: html), updated.type == .text else {
+                return false
+            }
+            reload()
+            selectedID = updated.id
+            if announce { showToast("已保存修改") }
+            return true
+        } catch {
+            if announce { showToast("保存失败：\(error.localizedDescription)") }
+            return false
+        }
+    }
     /// 是否显示全局悬浮收藏按钮（未设置过时默认显示）
     var floatingButtonVisible: Bool = {
         let defaults = UserDefaults.standard
