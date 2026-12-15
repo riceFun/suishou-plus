@@ -67,6 +67,7 @@ struct ContentView: View {
     private var listColumn: some View {
         VStack(spacing: 0) {
             searchRow
+            QuickNoteComposer()
             Divider()
             ItemListView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -9,6 +9,7 @@ Logo（简约版）：暖米色圆角底 + 斜放的珊瑚色便签卡（两条�
 ## 功能
 
 - 收藏列表：顶部横向分类 tab（全部 / 文案 / 图片 / 网址，带数量）；左列列表 + 右侧详情，可拖动分隔线
+- 速记：搜索框下方「＋ 速记一条想法」横向按钮，展开小编辑器直接记临时想法（⌘↩ 保存、Esc 取消），保存为文案收藏，来源记为「速记」
 - 搜索：正文、网址、来源页面标题、来源 App；搜索框右侧有排序按钮，点击切换「按日期分组」——同一自然日归为一组，组头显示日期（`今天/昨天 · yyyy/MM/dd 周X`）与条数，组与组之间、组内均按保存时间由近到远；开关状态本地持久化
 - 预览：文案全文（可选中复制）、图片原图、网址卡片（标题 + 链接，一键打开）
 - 文案可继续编辑：详情页点「编辑」直接改内容（带排版的条目保留富文本编辑，纯文本条目保持纯文本），输入停顿 0.8 秒自动保存，点「完成」或切换条目立即保存；保存时间与来源不变
@@ -105,7 +106,7 @@ ClipNest/
 │       ├── App/FloatingButtonController.swift # 全局悬浮收藏按钮（NSPanel 置顶 + 拖拽 + 可拖动）
 │       ├── HotKey/HotKeyManager.swift # Carbon 全局热键 ⌥S / ⌥V
 │       ├── Services/ServicesProvider.swift # 三个 @objc 服务方法
-│       └── Views/                     # ContentView / Brand 色板 / 顶部 FilterTabBar / 列表（含行内删除）/ 详情（含 RichTextEditor 编辑）/ RichTextPreview / 设置 / 菜单栏 / 拖拽
+│       └── Views/                     # ContentView / Brand 色板 / 顶部 FilterTabBar / QuickNoteComposer 速记 / 列表（含行内删除）/ 详情（含 RichTextEditor 编辑）/ RichTextPreview / 设置 / 菜单栏 / 拖拽
 └── Tests/ClipNestCoreTests/ItemStoreTests.swift
 ```
 

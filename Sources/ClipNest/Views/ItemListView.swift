@@ -227,7 +227,7 @@ struct EmptyListView: View {
         case .text: return "选中文字后按 \(select)，或复制后按 \(clipboard)。"
         case .image: return "复制图片后按 \(clipboard)，或在 Safari 图片右键 ▸ 服务 ▸ 收藏到 随手+。"
         case .url: return "复制网址后按 \(clipboard)，或点一下页面再按 \(select) 保存当前页。"
-        case .none: return "网页里右键 ▸ 服务 ▸ 收藏到 随手+；\n或者选中文字后按 \(select)、复制后按 \(clipboard)。"
+        case .none: return "网页里右键 ▸ 服务 ▸ 收藏到 随手+；\n或选中后按 \(select)、复制后按 \(clipboard)；\n临时想法点上方「＋ 速记一条想法」直接记。"
         }
     }
 }
