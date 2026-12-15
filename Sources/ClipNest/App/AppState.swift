@@ -22,6 +22,12 @@ final class AppState {
     var groupByDate: Bool = UserDefaults.standard.bool(forKey: "groupByDate")
     /// 每次成功保存收藏自增，供悬浮按钮等播放「已收进」动效
     var savePulse: Int = 0
+    /// 请求打开「速记」编辑器的计数（悬浮按钮双击等触发，速记视图监听后展开并聚焦）
+    var quickNoteRequest: Int = 0
+
+    func requestQuickNote() {
+        quickNoteRequest += 1
+    }
     /// 可自定义的全局热键（持久化到 UserDefaults）
     var captureSelectionHotKey: HotKeyConfig = HotKeyStore.load(.captureSelection)
     var saveClipboardHotKey: HotKeyConfig = HotKeyStore.load(.saveClipboard)

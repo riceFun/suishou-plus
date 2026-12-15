@@ -6,6 +6,7 @@ struct QuickNoteComposer: View {
     @Environment(AppState.self) private var state
     @State private var isExpanded = false
     @State private var draft = ""
+    @State private var handledRequest = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,11 +18,27 @@ struct QuickNoteComposer: View {
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
+        .onAppear {
+            // 窗口是收到请求之后才创建的（如双击悬浮按钮重新打开主窗口）也能补上
+            if state.quickNoteRequest > handledRequest {
+                handledRequest = state.quickNoteRequest
+                expand()
+            }
+        }
+        .onChange(of: state.quickNoteRequest) { _, newValue in
+            guard newValue > handledRequest else { return }
+            handledRequest = newValue
+            expand()
+        }
+    }
+
+    private func expand() {
+        withAnimation(.easeOut(duration: 0.16)) { isExpanded = true }
     }
 
     private var entryButton: some View {
         Button {
-            withAnimation(.easeOut(duration: 0.16)) { isExpanded = true }
+            expand()
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus.circle.fill")
@@ -45,7 +62,7 @@ struct QuickNoteComposer: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("快速记录一条临时想法，保存为一条文案收藏（Enter 保存，Shift+Enter 换行，Esc 取消）")
+        .help("快速记录一条临时想法，保存为一条文案收藏（Enter 保存，Shift+Enter 换行，Esc 取消；双击悬浮按钮也可呼出）")
     }
 
     private var composer: some View {

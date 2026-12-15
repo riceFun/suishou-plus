@@ -117,11 +117,16 @@ final class FloatingButtonController: NSObject, NSWindowDelegate {
             panel.setFrameOrigin(NSPoint(x: mouse.x - anchor.x, y: mouse.y - anchor.y))
         case .leftMouseUp:
             let wasClick = !didDrag
+            let clickCount = event.clickCount
             dragAnchor = nil
             pressLocation = nil
             didDrag = false
             if wasClick {
                 openMainWindow()
+                // 双击：同时呼出速记编辑器
+                if clickCount >= 2 {
+                    AppState.shared.requestQuickNote()
+                }
             } else {
                 saveOrigin()
             }
@@ -256,9 +261,14 @@ struct FloatingDropView: View {
         }
         .contextMenu {
             Button("打开 随手+") { onOpen() }
+            Button("速记一条想法") {
+                onOpen()
+                state.requestQuickNote()
+            }
+            Divider()
             Button("隐藏悬浮按钮") { onHide() }
         }
-        .help("拖拽图片 / 链接 / 文字到这里收藏 · 点击打开 随手+ · 按住可拖动位置")
+        .help("拖拽图片 / 链接 / 文字到这里收藏 · 点击打开 随手+ · 双击速记 · 按住可拖动位置")
     }
 
     private var baseScale: CGFloat {
