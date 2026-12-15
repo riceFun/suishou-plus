@@ -58,7 +58,7 @@ struct ContentView: View {
 
     private var listColumn: some View {
         VStack(spacing: 0) {
-            searchField
+            searchRow
             Divider()
             ItemListView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -66,42 +66,67 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var searchField: some View {
+    /// 搜索框 + 右侧排序按钮（按日期分组）
+    private var searchRow: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-            TextField(
-                "搜索文案、网址、来源",
-                text: Binding(
-                    get: { state.searchText },
-                    set: { newValue in
-                        guard state.searchText != newValue else { return }
-                        state.searchText = newValue
-                        state.reload()
-                    }
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                TextField(
+                    "搜索文案、网址、来源",
+                    text: Binding(
+                        get: { state.searchText },
+                        set: { newValue in
+                            guard state.searchText != newValue else { return }
+                            state.searchText = newValue
+                            state.reload()
+                        }
+                    )
                 )
-            )
-            .textFieldStyle(.plain)
-            .font(.system(size: 12))
-            if !state.searchText.isEmpty {
-                Button {
-                    state.searchText = ""
-                    state.reload()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+                if !state.searchText.isEmpty {
+                    Button {
+                        state.searchText = ""
+                        state.reload()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("清空搜索")
                 }
-                .buttonStyle(.plain)
-                .help("清空搜索")
             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
+
+            sortButton
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
+    }
+
+    /// 排序按钮：开启后按自然日分组（组头显示日期，由近到远），组内再按时间由近到远
+    private var sortButton: some View {
+        Button {
+            state.toggleGroupByDate()
+        } label: {
+            Image(systemName: state.groupByDate ? "calendar" : "arrow.up.arrow.down")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(state.groupByDate ? Color.accentColor : Color.secondary)
+                .frame(width: 28, height: 28)
+                .background(
+                    state.groupByDate ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 7)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(state.groupByDate ? "已按日期分组（由近到远），点击切回普通排序" : "按日期分组排序：同一日期归为一组，组头显示日期，由近到远")
+        .accessibilityLabel(state.groupByDate ? "关闭按日期分组" : "按日期分组排序")
     }
 
     // MARK: - 工具栏

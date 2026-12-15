@@ -18,6 +18,8 @@ final class AppState {
     var toast: String?
     var startupError: String?
     var accessibilityTrusted: Bool = SelectionReader.isAccessibilityTrusted
+    /// 是否开启「按日期分组」排序（持久化到 UserDefaults）
+    var groupByDate: Bool = UserDefaults.standard.bool(forKey: "groupByDate")
 
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
@@ -50,6 +52,16 @@ final class AppState {
 
     var isSearching: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 按日期分组后的列表（仅 groupByDate 开启时使用）
+    var groupedItems: [DayGroup] {
+        ItemGrouping.byDay(items)
+    }
+
+    func toggleGroupByDate() {
+        groupByDate.toggle()
+        UserDefaults.standard.set(groupByDate, forKey: "groupByDate")
     }
 
     func reload() {

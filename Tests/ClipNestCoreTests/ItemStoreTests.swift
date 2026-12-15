@@ -168,6 +168,33 @@ final class ItemStoreTests: XCTestCase {
         XCTAssertTrue(hasMonospace, "代码应保留等宽字体")
     }
 
+    func testGroupingByDaySecondarySort() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
+            calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+        }
+        let items = [
+            Item(type: .text, content: "13日", createdAt: date(2026, 12, 13, 9, 0)),
+            Item(type: .text, content: "15日早", createdAt: date(2026, 12, 15, 8, 0)),
+            Item(type: .text, content: "15日晚", createdAt: date(2026, 12, 15, 11, 30)),
+            Item(type: .text, content: "14日深夜", createdAt: date(2026, 12, 14, 23, 50)),
+            Item(type: .text, content: "15日午", createdAt: date(2026, 12, 15, 12, 0)),
+        ]
+
+        let groups = ItemGrouping.byDay(items, calendar: calendar)
+        XCTAssertEqual(groups.count, 3)
+        // 组由近到远，组内也由近到远
+        XCTAssertEqual(groups.map { $0.items.map(\.content) }, [
+            ["15日午", "15日晚", "15日早"],
+            ["14日深夜"],
+            ["13日"],
+        ])
+        XCTAssertEqual(calendar.startOfDay(for: groups[0].day), date(2026, 12, 15, 0, 0))
+        XCTAssertEqual(calendar.startOfDay(for: groups[1].day), date(2026, 12, 14, 0, 0))
+        XCTAssertEqual(calendar.startOfDay(for: groups[2].day), date(2026, 12, 13, 0, 0))
+    }
+
     func testPasteboardReaderKeepsHTML() throws {
         let pasteboard = NSPasteboard(name: NSPasteboard.Name("ClipNestTest-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }

@@ -9,18 +9,66 @@ struct ItemListView: View {
         Group {
             if state.items.isEmpty {
                 EmptyListView()
+            } else if state.groupByDate {
+                List(selection: $state.selectedID) {
+                    ForEach(state.groupedItems) { group in
+                        Section {
+                            ForEach(group.items) { item in
+                                row(for: item)
+                            }
+                        } header: {
+                            DayHeaderView(day: group.day, count: group.items.count)
+                        }
+                    }
+                }
+                .listStyle(.inset)
+                .onDeleteCommand { state.deleteSelected() }
             } else {
                 List(selection: $state.selectedID) {
                     ForEach(state.items) { item in
-                        ItemRow(item: item)
-                            .tag(item.id)
-                            .contextMenu { ItemContextMenu(item: item) }
+                        row(for: item)
                     }
                 }
                 .listStyle(.inset)
                 .onDeleteCommand { state.deleteSelected() }
             }
         }
+    }
+
+    private func row(for item: Item) -> some View {
+        ItemRow(item: item)
+            .tag(item.id)
+            .contextMenu { ItemContextMenu(item: item) }
+    }
+}
+
+/// 日期分组组头：今天/昨天 · yyyy/MM/dd 周X，右侧显示条数
+struct DayHeaderView: View {
+    let day: Date
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(Self.title(for: day))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            Text("\(count) 条")
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+    }
+
+    static func title(for day: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy/MM/dd EEE"
+        let base = formatter.string(from: day)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "今天 · \(base)" }
+        if calendar.isDateInYesterday(day) { return "昨天 · \(base)" }
+        return base
     }
 }
 
