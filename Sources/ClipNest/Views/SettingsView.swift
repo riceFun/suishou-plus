@@ -6,23 +6,23 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("快捷入口") {
-                LabeledContent("⌥S", value: "抓取当前选中内容；无选中时保存当前页网址")
-                LabeledContent("⌥V", value: "保存剪贴板当前内容")
-                LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 随手+")
-                LabeledContent("拖拽", value: "图片、链接、文字拖进主窗口")
-            }
-            Section("悬浮按钮") {
+            Section("全局悬浮按钮") {
                 Toggle(
-                    "显示全局悬浮按钮（拖拽图片 / 链接 / 文字到按钮即收藏）",
+                    "显示全局悬浮按钮",
                     isOn: Binding(
                         get: { state.floatingButtonVisible },
                         set: { state.setFloatingButtonVisible($0) }
                     )
                 )
-                Text("按钮置顶在所有窗口之上，可按住拖动位置（位置会记住）；点击打开主窗口，右键可隐藏。")
+                Text("关闭后悬浮按钮立即隐藏，收藏仍可用 ⌥S / ⌥V、右键服务、拖到主窗口或菜单栏。开启时按钮置顶在所有窗口之上，可按住拖动位置（位置会记住），点击打开主窗口，右键可隐藏。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+            }
+            Section("快捷入口") {
+                LabeledContent("⌥S", value: "抓取当前选中内容；无选中时保存当前页网址")
+                LabeledContent("⌥V", value: "保存剪贴板当前内容")
+                LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 随手+")
+                LabeledContent("拖拽", value: "图片、链接、文字拖进主窗口或悬浮按钮")
             }
             Section("辅助功能权限") {
                 HStack {

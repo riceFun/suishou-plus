@@ -4,6 +4,7 @@ import ClipNestCore
 
 struct ContentView: View {
     @Environment(AppState.self) private var state
+    @Environment(\.openSettings) private var openSettings
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -148,6 +149,14 @@ struct ContentView: View {
                 Label("抓取选中内容（⌥S）", systemImage: "text.cursor")
             }
             .help("抓取当前选中的文案；没有选中时保存当前页网址（⌥S）")
+
+            Button {
+                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
+            } label: {
+                Label("设置", systemImage: "gearshape")
+            }
+            .help("设置：全局悬浮按钮开关、快捷键、权限、数据位置（⌘,）")
         }
     }
 
