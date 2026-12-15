@@ -478,11 +478,13 @@ struct DetailView: View {
                             .strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
                     )
                     .overlay(alignment: .topLeading) {
-                        if captionDraft.isEmpty && !captionEditorFocused {
+                        if captionDraft.isEmpty {
                             Text("给这张图片写点文案 / 备注（可留空，Enter 保存，Shift+Enter 换行，Esc 取消）…")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.tertiary)
-                                .padding(.horizontal, 10)
+                                .lineLimit(2)
+                                .padding(.leading, 24)
+                                .padding(.trailing, 10)
                                 .padding(.vertical, 12)
                                 .allowsHitTesting(false)
                         }

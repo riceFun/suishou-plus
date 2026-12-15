@@ -82,11 +82,13 @@ struct QuickNoteComposer: View {
                     .strokeBorder(Brand.coral.opacity(0.45), lineWidth: 1)
             )
             .overlay(alignment: .topLeading) {
-                if draft.isEmpty && !editorFocused {
+                if draft.isEmpty {
                     Text("写点什么…（Enter 保存，Shift+Enter 换行，Esc 取消）")
                         .font(.system(size: 13))
                         .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 11)
+                        .lineLimit(1)
+                        .padding(.leading, 24)
+                        .padding(.trailing, 10)
                         .padding(.vertical, 13)
                         .allowsHitTesting(false)
                 }
