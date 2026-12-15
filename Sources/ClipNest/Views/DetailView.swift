@@ -439,30 +439,31 @@ struct DetailView: View {
 
     private func imageEditPreview(for item: Item) -> some View {
         VStack(spacing: 0) {
-            imageArea(for: item)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
+            // 顶部编辑区：与网址编辑表单同结构（标题 + 输入框 + 保存/取消 + 辅助操作）
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("图片文案 / 备注")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                    Text("编辑图片收藏")
+                        .font(.system(size: 13, weight: .semibold))
                     Spacer()
                     Text("\(captionDraft.trimmingCharacters(in: .whitespacesAndNewlines).count) 字")
                         .font(.system(size: 10.5).monospacedDigit())
                         .foregroundStyle(.tertiary)
                 }
-                NoteTextEditor(
-                    text: $captionDraft,
-                    onSave: { saveImageEdit(item) },
-                    onCancel: { cancelImageEdit() }
-                )
-                .frame(minHeight: 64, maxHeight: 104)
-                .padding(5)
-                    .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("文案 / 备注")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    NoteTextEditor(
+                        text: $captionDraft,
+                        onSave: { saveImageEdit(item) },
+                        onCancel: { cancelImageEdit() }
+                    )
+                    .frame(minHeight: 56, maxHeight: 110)
+                    .padding(4)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(Brand.coral.opacity(0.45), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 6)
+                            .strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
                     )
                     .overlay(alignment: .topLeading) {
                         if captionDraft.isEmpty {
@@ -470,26 +471,42 @@ struct DetailView: View {
                                 .font(.system(size: 13))
                                 .foregroundStyle(.tertiary)
                                 .padding(.horizontal, 10)
-                                .padding(.vertical, 13)
+                                .padding(.vertical, 12)
                                 .allowsHitTesting(false)
                         }
                     }
+                }
                 HStack(spacing: 8) {
-                    Button("取消") { cancelImageEdit() }
                     Button { saveImageEdit(item) } label: {
                         Label("保存修改", systemImage: "checkmark")
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
-                    Spacer()
-                    Text("Enter 保存修改，Shift+Enter 换行；只更新文案，原图文件不变。")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                    Button("取消") { cancelImageEdit() }
+                    Divider().frame(height: 14)
+                    Button { state.reveal(item) } label: {
+                        Label("Finder", systemImage: "folder")
+                    }
+                    .help("在 Finder 中显示")
+                    Button { state.copy(item) } label: {
+                        Label("复制", systemImage: "doc.on.doc")
+                    }
+                    .help("复制图片")
                 }
                 .controlSize(.small)
+                Text("Enter 保存修改，Shift+Enter 换行，Esc 取消；只更新文案，原图文件不变。")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.tertiary)
             }
-            .padding(14)
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            .padding(.bottom, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Divider()
+
+            imageArea(for: item)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
