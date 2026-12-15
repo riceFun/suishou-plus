@@ -24,20 +24,14 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .overlay(alignment: .bottom) {
+        .overlay {
             if let toast = state.toast {
-                Text(toast)
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(.regularMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.16), radius: 8, y: 2)
-                    .padding(.bottom, 18)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                ToastBanner(message: toast)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    .allowsHitTesting(false)
             }
         }
-        .animation(.easeOut(duration: 0.18), value: state.toast)
+        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: state.toast)
         .overlay {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 12)

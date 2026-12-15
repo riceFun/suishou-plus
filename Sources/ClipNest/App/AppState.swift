@@ -363,7 +363,7 @@ final class AppState {
         toast = message
         toastTask?.cancel()
         toastTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
             guard !Task.isCancelled else { return }
             self?.toast = nil
         }
