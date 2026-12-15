@@ -7,7 +7,7 @@ struct ClipNestApp: App {
     @State private var state = AppState.shared
 
     var body: some Scene {
-        WindowGroup("ClipNest", id: "main") {
+        WindowGroup("随手+", id: "main") {
             ContentView()
                 .environment(state)
                 .frame(minWidth: 900, minHeight: 560)
@@ -16,12 +16,12 @@ struct ClipNestApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .pasteboard) {
-                Button("保存剪贴板到 ClipNest") { state.captureClipboard() }
-                Button("抓取选中内容到 ClipNest") { state.captureSelection() }
+                Button("保存剪贴板到 随手+") { state.captureClipboard() }
+                Button("抓取选中内容到 随手+") { state.captureSelection() }
             }
         }
 
-        MenuBarExtra("ClipNest", systemImage: "tray.and.arrow.down.fill") {
+        MenuBarExtra("随手+", systemImage: "tray.and.arrow.down.fill") {
             MenuBarMenu()
                 .environment(state)
         }

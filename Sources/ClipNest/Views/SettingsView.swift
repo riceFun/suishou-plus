@@ -9,7 +9,7 @@ struct SettingsView: View {
             Section("快捷入口") {
                 LabeledContent("⌥S", value: "抓取当前选中内容；无选中时保存当前页网址")
                 LabeledContent("⌥⌘V", value: "保存剪贴板当前内容")
-                LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 ClipNest")
+                LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 随手+")
                 LabeledContent("拖拽", value: "图片、链接、文字拖进主窗口")
             }
             Section("辅助功能权限") {
@@ -25,7 +25,7 @@ struct SettingsView: View {
                         Button("打开系统设置") { SelectionReader.openAccessibilitySettings() }
                     }
                 }
-                Text("仅用于读取前台 App 的选中文本与页面地址；ClipNest 不保存也不会外传任何内容。")
+                Text("仅用于读取前台 App 的选中文本与页面地址；随手+ 不保存也不会外传任何内容。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }

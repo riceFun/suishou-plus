@@ -7,7 +7,7 @@ struct MenuBarMenu: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Button("打开 ClipNest") {
+        Button("打开 随手+") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
@@ -25,6 +25,6 @@ struct MenuBarMenu: View {
             Divider()
         }
         Button("设置…") { openSettings() }
-        Button("退出 ClipNest") { NSApp.terminate(nil) }
+        Button("退出 随手+") { NSApp.terminate(nil) }
     }
 }

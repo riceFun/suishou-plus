@@ -1,6 +1,6 @@
-# ClipNest
+# 随手+
 
-<img src="Resources/logo-1024.png" width="112" alt="ClipNest logo">
+<img src="Resources/logo-1024.png" width="112" alt="随手+ logo">
 
 本地 Mac 收藏工具：快速保存最近看到的**文案、图片、网址**。全部数据只存在本机，没有任何网络请求。
 
@@ -19,7 +19,7 @@ Logo：暖米色圆角底 + 斜放的珊瑚色便签卡片 + 两道墨色巢形�
 
 | 入口 | 操作 | 能存什么 | 依赖 |
 |---|---|---|---|
-| **系统服务（右键）** | 浏览器里选中文字 / 图片后：右键 ▸ 服务 ▸ 收藏到 ClipNest | 文本（显示为「收藏到 ClipNest」）、图片、链接 | macOS 的「服务」子菜单由浏览器提供；Safari 有，Chrome 不提供「服务」子菜单 |
+| **系统服务（右键）** | 浏览器里选中文字 / 图片后：右键 ▸ 服务 ▸ 收藏到 随手+ | 文本（显示为「收藏到 随手+」）、图片、链接 | macOS 的「服务」子菜单由浏览器提供；Safari 有，Chrome 不提供「服务」子菜单 |
 | **⌥S 抓取选中内容** | 任意 App 选中内容后按下；没有选中时保存当前页网址 | 文本、当前页网址 | 辅助功能权限（读 AX；读不到时模拟 ⌘C 并恢复剪贴板） |
 | **⌥⌘V 保存剪贴板** | 复制后按下 | 文本 / 链接 / 图片自动识别；也支持 Finder 里复制的图片或文本文件 | 无 |
 | **拖拽** | 图片、链接、文字拖进主窗口 | 全部 | 无 |
@@ -31,18 +31,18 @@ Logo：暖米色圆角底 + 斜放的珊瑚色便签卡片 + 两道墨色巢形�
 
 ## 首次使用
 
-1. 运行 `open dist/ClipNest.app`（首次启动后系统会登记本 App 的服务入口）。
-2. 按 ⌥S 前需授权辅助功能：主窗口顶部横幅点「去授权」→ 系统设置 → 隐私与安全性 → 辅助功能 → 打开 ClipNest。
+1. 运行 `open dist/随手+.app`（首次启动后系统会登记本 App 的服务入口）。
+2. 按 ⌥S 前需授权辅助功能：主窗口顶部横幅点「去授权」→ 系统设置 → 隐私与安全性 → 辅助功能 → 打开 随手+。
    未授权时 ⌥S 不可用，但 ⌥⌘V、Safari 服务菜单、拖拽都正常。
-3. Safari：选中文字右键 ▸ 服务 ▸ 收藏到 ClipNest。若菜单里暂时没有，先打开一次 ClipNest；仍没有则在 系统设置 → 键盘 → 键盘快捷键 → 服务 里确认已勾选。
+3. Safari：选中文字右键 ▸ 服务 ▸ 收藏到 随手+。若菜单里暂时没有，先打开一次 随手+；仍没有则在 系统设置 → 键盘 → 键盘快捷键 → 服务 里确认已勾选。
 
 ## 构建
 
 环境：macOS 14+，Xcode（Swift 5.10+）。无第三方依赖。
 
 ```bash
-./Scripts/build_app.sh          # 生成 dist/ClipNest.app（ad-hoc 签名）
-open dist/ClipNest.app
+./Scripts/build_app.sh          # 生成 dist/随手+.app（ad-hoc 签名）
+open dist/随手+.app
 swift test --disable-sandbox    # 运行 ClipNestCore 单元测试
 ```
 
@@ -59,7 +59,7 @@ iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
 ## 数据位置
 
 ```
-~/Library/Application Support/ClipNest/
+~/Library/Application Support/ClipNest/      # 内部沿用旧目录名，已有收藏不迁移
 ├── clipnest.sqlite     # 条目元数据（WAL 模式）
 └── images/             # 图片原文件（PNG/JPEG/GIF/HEIC 原样保存，其它格式转 PNG）
 ```
@@ -68,6 +68,8 @@ iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
 source_app, source_url, source_title, created_at`。搜索为参数化 `LIKE`（已转义 `% _ \`）。
 
 ## 项目结构
+
+> 工程目录、Swift 模块与可执行文件名仍为 `ClipNest`（内部标识），App 名称与界面展示为「随手+」。
 
 ```
 ClipNest/

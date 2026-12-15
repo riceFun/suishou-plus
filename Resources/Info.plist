@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>ClipNest</string>
+	<string>随手+</string>
 	<key>CFBundleName</key>
-	<string>ClipNest</string>
+	<string>随手+</string>
 	<key>CFBundleExecutable</key>
 	<string>ClipNest</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.clipnest.app</string>
+	<string>com.suishouplus.app</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundlePackageType</key>
@@ -29,19 +29,19 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>ClipNest - 本地收藏工具</string>
+	<string>随手+ - 本地收藏工具</string>
 	<key>NSServices</key>
 	<array>
 		<dict>
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>收藏到 ClipNest</string>
+				<string>收藏到 随手+</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>saveText</string>
 			<key>NSPortName</key>
-			<string>ClipNest</string>
+			<string>随手+</string>
 			<key>NSSendTypes</key>
 			<array>
 				<string>public.utf8-plain-text</string>
@@ -52,12 +52,12 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>收藏到 ClipNest（链接）</string>
+				<string>收藏到 随手+（链接）</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>saveURL</string>
 			<key>NSPortName</key>
-			<string>ClipNest</string>
+			<string>随手+</string>
 			<key>NSSendTypes</key>
 			<array>
 				<string>public.url</string>
@@ -67,12 +67,12 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>收藏到 ClipNest（图片）</string>
+				<string>收藏到 随手+（图片）</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>saveImage</string>
 			<key>NSPortName</key>
-			<string>ClipNest</string>
+			<string>随手+</string>
 			<key>NSSendTypes</key>
 			<array>
 				<string>public.png</string>
