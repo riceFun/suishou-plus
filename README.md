@@ -4,7 +4,7 @@
 
 本地 Mac 收藏工具：快速保存最近看到的**文案、图片、网址**。全部数据只存在本机，没有任何网络请求。
 
-Logo：暖米色圆角底 + 斜放的珊瑚色便签卡片 + 两道墨色巢形弧线——把内容收进巢里。
+Logo（简约版）：暖米色圆角底 + 斜放的珊瑚色便签卡（两条白色文字条）+ 一道墨色巢弧——把内容收进巢里。同一图形用于 App 图标与悬浮按钮（`Resources/LogoMark.png` 透明底），App 内的强调色（选中 tab、选中行、排序按钮、开关、按钮、链接）统一为珊瑚色，顶栏用暖米色底，与悬浮按钮主题一致。
 
 ## 功能
 
@@ -15,7 +15,7 @@ Logo：暖米色圆角底 + 斜放的珊瑚色便签卡片 + 两道墨色巢形�
 - 文案保留排版：⌥S / ⌥V / 服务抓取时，若剪贴板带 HTML 或 RTF 则一并保存富文本快照；详情页可切换「排版 / 纯文本」预览（纯文本仍用于搜索与「复制文案」）
 - 每条记录保存时间（`yyyy/MM/dd HH:mm`）、来源 App、来源页面标题与链接
 - 图片原图存本地文件；网址记录标题与链接（同一 URL 再次收藏只更新标题/来源/时间）
-- 全局悬浮收藏按钮：`NSPanel` 置顶于所有 App 之上（含全屏 App），接收拖拽即收藏，保存后短暂显示 ✓；可按住拖动位置（位置持久化），点击打开主窗口；可在 **主窗口右上角齿轮 / ⌘, / 菜单栏图标 ▸ 设置…** 打开的设置页首节「全局悬浮按钮」一键关闭（也可在菜单栏菜单或按钮右键里隐藏）
+- 全局悬浮收藏按钮：圆形徽章（暖米色底 + 与 App 图标同款 Logo 图形），`NSPanel` 置顶于所有 App 之上（含全屏 App），接收拖拽即收藏，保存后右下角短暂显示 ✓ 角标；可按住拖动位置（位置持久化），点击打开主窗口；可在 **主窗口右上角齿轮 / ⌘, / 菜单栏图标 ▸ 设置…** 打开的设置页首节「全局悬浮按钮」一键关闭（也可在菜单栏菜单或按钮右键里隐藏）
 
 ## 保存入口
 
@@ -52,7 +52,7 @@ swift test --disable-sandbox    # 运行 ClipNestCore 单元测试
 重新生成图标（可选）：
 
 ```bash
-swift Scripts/make_icon.swift /tmp/AppIcon.iconset Resources/logo-1024.png
+swift Scripts/make_icon.swift /tmp/AppIcon.iconset Resources/logo-1024.png Resources/LogoMark.png
 iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
 ```
 
@@ -79,7 +79,8 @@ ClipNest/
 ├── Package.swift
 ├── Resources/Info.plist               # NSServices 声明
 ├── Resources/AppIcon.icns
-├── Resources/logo-1024.png            # Logo 预览图
+├── Resources/logo-1024.png            # Logo 预览图（简约版）
+├── Resources/LogoMark.png             # 透明底 Logo 图形（打包进 App，供悬浮按钮使用）
 ├── Scripts/build_app.sh               # 构建 + 组装 .app + lsregister + ad-hoc 签名
 ├── Scripts/make_icon.swift
 ├── Sources/
@@ -102,7 +103,7 @@ ClipNest/
 │       ├── App/FloatingButtonController.swift # 全局悬浮收藏按钮（NSPanel 置顶 + 拖拽 + 可拖动）
 │       ├── HotKey/HotKeyManager.swift # Carbon 全局热键 ⌥S / ⌥V
 │       ├── Services/ServicesProvider.swift # 三个 @objc 服务方法
-│       └── Views/                     # ContentView / 顶部 FilterTabBar / 列表（含行内删除）/ 详情 / RichTextPreview / 设置 / 菜单栏 / 拖拽
+│       └── Views/                     # ContentView / Brand 色板 / 顶部 FilterTabBar / 列表（含行内删除）/ 详情 / RichTextPreview / 设置 / 菜单栏 / 拖拽
 └── Tests/ClipNestCoreTests/ItemStoreTests.swift
 ```
 

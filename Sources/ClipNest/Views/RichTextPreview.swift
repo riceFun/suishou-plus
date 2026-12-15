@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ClipNestCore
 
 /// 只读富文本预览（NSTextView）：支持选择复制与点击链接。
 /// 不走 WebKit，不会加载任何远程资源。
@@ -32,7 +33,7 @@ struct RichTextPreview: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
         textView.delegate = context.coordinator
-        textView.linkTextAttributes = [.foregroundColor: NSColor.linkColor]
+        textView.linkTextAttributes = [.foregroundColor: RichTextRenderer.linkColor]
         textView.textStorage?.setAttributedString(attributed)
         scrollView.documentView = textView
         return scrollView

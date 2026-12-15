@@ -22,10 +22,13 @@ cp "$BIN" "$APP/Contents/MacOS/$BIN_NAME"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-# 可选图标
+# 可选图标与 Logo 图形（悬浮按钮复用同一图形）
 if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
   cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
   /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$APP/Contents/Info.plist" >/dev/null
+fi
+if [ -f "$ROOT/Resources/LogoMark.png" ]; then
+  cp "$ROOT/Resources/LogoMark.png" "$APP/Contents/Resources/LogoMark.png"
 fi
 
 # 刷新 Launch Services 对 Services 的注册

@@ -141,32 +141,40 @@ struct FloatingDropView: View {
 
     var body: some View {
         ZStack {
+            // 与 App 图标一致的圆形徽章：暖米色底 + 同款 Logo 图形
             Circle()
                 .fill(
                     LinearGradient(
-                        colors: [
-                            Color(red: 1.0, green: 0.56, blue: 0.37),
-                            Color(red: 0.945, green: 0.32, blue: 0.18),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        colors: [Brand.creamLight, Brand.creamDark],
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
                 )
             Circle()
-                .fill(Color.white.opacity(isHovering ? 0.10 : 0))
-            Circle()
-                .strokeBorder(Color.white.opacity(0.55), lineWidth: 1.5)
-            Image(systemName: symbolName)
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white)
+                .strokeBorder(Color.white.opacity(0.85), lineWidth: 1)
+            logoImage
             if isTargeted {
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.95), lineWidth: 2.5)
-                    .padding(3)
+                    .strokeBorder(Brand.coral, lineWidth: 3)
+                    .padding(0.5)
             }
         }
         .frame(width: 54, height: 54)
         .scaleEffect(isTargeted ? 1.12 : (isHovering ? 1.06 : 1.0))
+        .overlay(alignment: .bottomTrailing) {
+            if justSaved {
+                ZStack {
+                    Circle().fill(Color(red: 0.16, green: 0.64, blue: 0.40))
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 19, height: 19)
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
+                .offset(x: 3, y: 3)
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
         .frame(width: 68, height: 68)
         .contentShape(Circle())
         .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isTargeted)
@@ -186,10 +194,20 @@ struct FloatingDropView: View {
         .help("拖拽图片 / 链接 / 文字到这里收藏 · 点击打开 随手+ · 按住可拖动位置")
     }
 
-    private var symbolName: String {
-        if justSaved { return "checkmark" }
-        if isTargeted { return "plus" }
-        return "tray.and.arrow.down.fill"
+    @ViewBuilder
+    private var logoImage: some View {
+        if let mark = Brand.logoMark {
+            Image(nsImage: mark)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 54, height: 54)
+                .clipShape(Circle())
+        } else {
+            Image(systemName: "tray.and.arrow.down.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Brand.coral)
+        }
     }
 
     private func flashSaved() {

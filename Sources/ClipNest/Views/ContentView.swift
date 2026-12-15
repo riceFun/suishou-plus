@@ -49,6 +49,7 @@ struct ContentView: View {
             DropCapture.handle(providers: providers, state: state)
             return true
         }
+        .tint(Brand.coral)
         .background(WindowAccessor())
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.refreshAccessibility()
@@ -118,10 +119,10 @@ struct ContentView: View {
         } label: {
             Image(systemName: state.groupByDate ? "calendar" : "arrow.up.arrow.down")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(state.groupByDate ? Color.accentColor : Color.secondary)
+                .foregroundStyle(state.groupByDate ? Brand.coral : Color.secondary)
                 .frame(width: 28, height: 28)
                 .background(
-                    state.groupByDate ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.05),
+                    state.groupByDate ? Brand.coral.opacity(0.14) : Color.primary.opacity(0.05),
                     in: RoundedRectangle(cornerRadius: 7)
                 )
                 .contentShape(Rectangle())

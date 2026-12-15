@@ -60,6 +60,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .tint(Brand.coral)
         .frame(width: 580)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { state.refreshAccessibility() }

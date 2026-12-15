@@ -42,7 +42,7 @@ struct FilterTabBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(.bar)
+        .background(Brand.barBackground)
     }
 
     private func tab(
@@ -63,17 +63,17 @@ struct FilterTabBar: View {
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(
-                        isSelected ? Color.accentColor.opacity(0.20) : Color.primary.opacity(0.07),
+                        isSelected ? Brand.coral.opacity(0.18) : Color.primary.opacity(0.07),
                         in: Capsule()
                     )
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(
-                isSelected ? Color.accentColor.opacity(0.14) : Color.clear,
+                isSelected ? Brand.coral.opacity(0.13) : Color.clear,
                 in: RoundedRectangle(cornerRadius: 6)
             )
-            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            .foregroundStyle(isSelected ? Brand.coral : Color.primary)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -24,6 +24,7 @@ struct ClipNestApp: App {
         MenuBarExtra("随手+", systemImage: "tray.and.arrow.down.fill") {
             MenuBarMenu()
                 .environment(state)
+                .tint(Brand.coral)
         }
         .menuBarExtraStyle(.menu)
 

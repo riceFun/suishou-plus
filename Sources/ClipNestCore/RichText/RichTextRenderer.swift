@@ -2,6 +2,16 @@ import AppKit
 
 /// 富文本排版支持：HTML → NSAttributedString（仅本地解析，不加载任何远程资源）。
 public enum RichTextRenderer {
+    /// 链接色：与 App 主题一致的珊瑚色（深浅色模式自适应）
+    public static let linkColor = NSColor(name: nil) { appearance in
+        switch appearance.bestMatch(from: [.darkAqua, .aqua]) {
+        case .darkAqua:
+            return NSColor(calibratedRed: 1.0, green: 0.56, blue: 0.42, alpha: 1)
+        default:
+            return NSColor(calibratedRed: 0.86, green: 0.27, blue: 0.13, alpha: 1)
+        }
+    }
+
     private static let cache = NSCache<NSString, NSAttributedString>()
 
     /// 把保存的 HTML 片段渲染成富文本；解析失败返回 nil（调用方退回纯文本显示）。
@@ -73,7 +83,7 @@ public enum RichTextRenderer {
             }
 
             if isLink {
-                result.addAttribute(.foregroundColor, value: NSColor.linkColor, range: range)
+                result.addAttribute(.foregroundColor, value: linkColor, range: range)
             } else if let color = attrs[.foregroundColor] as? NSColor,
                       let rgb = color.usingColorSpace(.deviceRGB) {
                 let brightness = 0.299 * rgb.redComponent + 0.587 * rgb.greenComponent + 0.114 * rgb.blueComponent

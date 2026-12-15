@@ -138,11 +138,11 @@ struct DetailView: View {
             HStack(alignment: .top, spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.teal.opacity(0.14))
+                        .fill(Brand.teal.opacity(0.14))
                         .frame(width: 46, height: 46)
                     Image(systemName: "globe")
                         .font(.system(size: 20))
-                        .foregroundStyle(.teal)
+                        .foregroundStyle(Brand.teal)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.displayTitle)
@@ -197,7 +197,7 @@ struct MetadataBar: View {
                     } label: {
                         Text(sourceLabel(sourceURL))
                             .font(.system(size: 11))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Brand.coral)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }

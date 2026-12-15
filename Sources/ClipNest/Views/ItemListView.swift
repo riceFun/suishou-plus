@@ -5,12 +5,11 @@ struct ItemListView: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
-        @Bindable var state = state
         Group {
             if state.items.isEmpty {
                 EmptyListView()
             } else if state.groupByDate {
-                List(selection: $state.selectedID) {
+                List {
                     ForEach(state.groupedItems) { group in
                         Section {
                             ForEach(group.items) { item in
@@ -24,7 +23,7 @@ struct ItemListView: View {
                 .listStyle(.inset)
                 .onDeleteCommand { state.deleteSelected() }
             } else {
-                List(selection: $state.selectedID) {
+                List {
                     ForEach(state.items) { item in
                         row(for: item)
                     }
@@ -35,9 +34,16 @@ struct ItemListView: View {
         }
     }
 
+    /// 自绘选中态（品牌珊瑚色），避免系统蓝色高亮与主题不一致
     private func row(for item: Item) -> some View {
-        ItemRow(item: item)
-            .tag(item.id)
+        let selected = state.selectedID == item.id
+        return ItemRow(item: item)
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(selected ? Brand.coral.opacity(0.14) : Color.clear)
+                    .padding(.vertical, 1)
+                    .padding(.horizontal, 2)
+            )
             .contextMenu { ItemContextMenu(item: item) }
     }
 }
@@ -79,24 +85,28 @@ struct ItemRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            thumbnail
-                .frame(width: 40, height: 40)
-                .clipShape(RoundedRectangle(cornerRadius: 7))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.displayTitle)
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(1)
-                Text(subtitleLine)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            HStack(spacing: 10) {
+                thumbnail
+                    .frame(width: 40, height: 40)
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.displayTitle)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                    Text(subtitleLine)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
             }
-            Spacer(minLength: 4)
+            .contentShape(Rectangle())
+            .onTapGesture { state.selectedID = item.id }
+
             deleteButton
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 4)
-        .contentShape(Rectangle())
         .onHover { isHoveringRow = $0 }
     }
 
@@ -143,9 +153,9 @@ struct ItemRow: View {
 
     private var typeColor: Color {
         switch item.type {
-        case .text: return .blue
-        case .image: return .purple
-        case .url: return .teal
+        case .text: return Brand.coral
+        case .image: return Brand.teal
+        case .url: return Brand.ink
         }
     }
 }

@@ -2,13 +2,16 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-// 生成 AppIcon.iconset：
-//   swift Scripts/make_icon.swift /tmp/AppIcon.iconset
+// 生成 AppIcon.iconset、Logo 预览图与透明底的 LogoMark：
+//   swift Scripts/make_icon.swift /tmp/AppIcon.iconset Resources/logo-1024.png Resources/LogoMark.png
 //   iconutil -c icns /tmp/AppIcon.iconset -o Resources/AppIcon.icns
 //
-// Logo：暖米色圆角底 + 斜放的珊瑚色"便签卡片" + 两道墨色巢形弧线，寓意把内容收进巢里。
+// 简约版 Logo：暖米色底 + 一道墨色巢弧 + 斜放的珊瑚色便签卡（两条白色文字条）。
+// LogoMark.png 是与图标完全相同的图形、透明底，用于 App 内（悬浮按钮等）。
 
 let dir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "/tmp/AppIcon.iconset"
+let logoPreviewPath = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : nil
+let markPath = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : nil
 try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
 
 let variants: [(String, Int)] = [
@@ -25,7 +28,13 @@ func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor 
     CGColor(colorSpace: colorSpace, components: [r, g, b, a])!
 }
 
-/// 一条 U 形巢弧：左端 → 底部 → 右端
+let ink = rgb(0.078, 0.149, 0.184)          // #14262F
+let coralLight = rgb(1.0, 0.533, 0.345)     // #FF8858
+let coralDark = rgb(0.941, 0.290, 0.153)    // #F04A27
+let creamDark = rgb(0.957, 0.918, 0.839)    // #F4EAD6
+let creamLight = rgb(0.992, 0.973, 0.937)   // #FDF8EF
+
+/// U 形巢弧：左端 → 底部 → 右端
 func bowlPath(cx: CGFloat, half: CGFloat, yRim: CGFloat, yBottom: CGFloat) -> CGPath {
     let path = CGMutablePath()
     let drop = yRim - yBottom
@@ -43,115 +52,72 @@ func bowlPath(cx: CGFloat, half: CGFloat, yRim: CGFloat, yBottom: CGFloat) -> CG
     return path
 }
 
-func drawTwig(_ ctx: CGContext, from: CGPoint, to: CGPoint, width: CGFloat, color: CGColor) {
-    ctx.saveGState()
-    ctx.setStrokeColor(color)
-    ctx.setLineWidth(width)
-    ctx.setLineCap(.round)
-    ctx.move(to: from)
-    ctx.addLine(to: to)
-    ctx.strokePath()
-    ctx.restoreGState()
-}
-
-func drawLogo(_ ctx: CGContext) {
-    let ink = rgb(0.078, 0.149, 0.184)        // #14262F
-    let inkSoft = rgb(0.184, 0.278, 0.322)    // #2E4752
-    let cx: CGFloat = 512
-
-    // 1. 背景：暖米色圆角方块
-    let bgRect = CGRect(x: 48, y: 48, width: 928, height: 928)
-    let bgPath = CGPath(roundedRect: bgRect, cornerWidth: 212, cornerHeight: 212, transform: nil)
-    ctx.saveGState()
-    ctx.addPath(bgPath)
-    ctx.clip()
-    if let grad = CGGradient(
-        colorsSpace: colorSpace,
-        colors: [rgb(0.953, 0.910, 0.835), rgb(0.996, 0.977, 0.941)] as CFArray,
-        locations: [0, 1]
-    ) {
-        ctx.drawLinearGradient(
-            grad,
-            start: CGPoint(x: 120, y: 80),
-            end: CGPoint(x: 900, y: 960),
-            options: []
-        )
-    }
-    ctx.restoreGState()
-
-    ctx.addPath(bgPath)
-    ctx.setStrokeColor(rgb(0.078, 0.149, 0.184, 0.10))
-    ctx.setLineWidth(8)
-    ctx.strokePath()
-
-    // 2. 巢边的细枝（在碗后面）
-    drawTwig(ctx, from: CGPoint(x: 148, y: 604), to: CGPoint(x: 84, y: 668), width: 36, color: ink)
-    drawTwig(ctx, from: CGPoint(x: 876, y: 604), to: CGPoint(x: 940, y: 668), width: 36, color: ink)
-
-    // 3. 珊瑚色便签卡片（略微倾斜，带投影）
-    let cardRect = CGRect(x: -162, y: -200, width: 324, height: 400)
-    let cardPath = CGPath(roundedRect: cardRect, cornerWidth: 46, cornerHeight: 46, transform: nil)
-    ctx.saveGState()
-    ctx.translateBy(x: cx, y: 552)
-    ctx.rotate(by: 7 * .pi / 180)
-    ctx.setShadow(
-        offset: CGSize(width: 0, height: -24),
-        blur: 40,
-        color: rgb(0.078, 0.149, 0.184, 0.30)
-    )
-    ctx.saveGState()
-    ctx.addPath(cardPath)
-    ctx.clip()
-    if let grad = CGGradient(
-        colorsSpace: colorSpace,
-        colors: [rgb(1.0, 0.553, 0.365), rgb(0.945, 0.314, 0.176)] as CFArray,
-        locations: [0, 1]
-    ) {
-        ctx.drawLinearGradient(
-            grad,
-            start: CGPoint(x: -162, y: 200),
-            end: CGPoint(x: 162, y: -200),
-            options: []
-        )
-    }
-    ctx.restoreGState()
-
-    // 卡片上的两条"文字"白条
-    ctx.saveGState()
-    ctx.setShadow(offset: .zero, blur: 0, color: nil)
-    ctx.setFillColor(rgb(1, 0.975, 0.945, 0.95))
-    ctx.addPath(CGPath(roundedRect: CGRect(x: -112, y: 92, width: 224, height: 36), cornerWidth: 18, cornerHeight: 18, transform: nil))
-    ctx.fillPath()
-    ctx.setFillColor(rgb(1, 0.975, 0.945, 0.78))
-    ctx.addPath(CGPath(roundedRect: CGRect(x: -112, y: 30, width: 148, height: 32), cornerWidth: 16, cornerHeight: 16, transform: nil))
-    ctx.fillPath()
-    ctx.restoreGState()
-
-    // 卡片边缘高光
-    ctx.addPath(cardPath)
-    ctx.setStrokeColor(rgb(1, 1, 1, 0.28))
-    ctx.setLineWidth(6)
-    ctx.strokePath()
-    ctx.restoreGState()
-
-    // 4. 巢的前沿：两道弧
-    func strokeBowl(half: CGFloat, yRim: CGFloat, yBottom: CGFloat, width: CGFloat, color: CGColor) {
-        let path = bowlPath(cx: cx, half: half, yRim: yRim, yBottom: yBottom)
+func drawLogo(_ ctx: CGContext, background: Bool) {
+    if background {
+        let bgRect = CGRect(x: 48, y: 48, width: 928, height: 928)
+        let bgPath = CGPath(roundedRect: bgRect, cornerWidth: 212, cornerHeight: 212, transform: nil)
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 22, color: rgb(0.078, 0.149, 0.184, 0.18))
-        ctx.addPath(path)
-        ctx.setStrokeColor(color)
-        ctx.setLineWidth(width)
-        ctx.setLineCap(.round)
-        ctx.setLineJoin(.round)
-        ctx.strokePath()
+        ctx.addPath(bgPath)
+        ctx.clip()
+        if let grad = CGGradient(
+            colorsSpace: colorSpace,
+            colors: [creamDark, creamLight] as CFArray,
+            locations: [0, 1]
+        ) {
+            ctx.drawLinearGradient(
+                grad,
+                start: CGPoint(x: 150, y: 80),
+                end: CGPoint(x: 880, y: 960),
+                options: []
+            )
+        }
         ctx.restoreGState()
     }
-    strokeBowl(half: 382, yRim: 604, yBottom: 232, width: 78, color: ink)
-    strokeBowl(half: 292, yRim: 566, yBottom: 326, width: 58, color: inkSoft)
+
+    // 便签卡（珊瑚色渐变，略微倾斜）
+    let cardRect = CGRect(x: -160, y: -180, width: 320, height: 360)
+    let cardPath = CGPath(roundedRect: cardRect, cornerWidth: 64, cornerHeight: 64, transform: nil)
+    ctx.saveGState()
+    ctx.translateBy(x: 512, y: 540)
+    ctx.rotate(by: 5 * .pi / 180)
+    ctx.saveGState()
+    ctx.addPath(cardPath)
+    ctx.clip()
+    if let grad = CGGradient(
+        colorsSpace: colorSpace,
+        colors: [coralLight, coralDark] as CFArray,
+        locations: [0, 1]
+    ) {
+        ctx.drawLinearGradient(
+            grad,
+            start: CGPoint(x: -160, y: 180),
+            end: CGPoint(x: 160, y: -180),
+            options: []
+        )
+    }
+    ctx.restoreGState()
+
+    // 两条文字条
+    ctx.setFillColor(rgb(1, 0.98, 0.955, 0.96))
+    ctx.addPath(CGPath(roundedRect: CGRect(x: -104, y: 62, width: 208, height: 44), cornerWidth: 22, cornerHeight: 22, transform: nil))
+    ctx.fillPath()
+    ctx.setFillColor(rgb(1, 0.98, 0.955, 0.80))
+    ctx.addPath(CGPath(roundedRect: CGRect(x: -104, y: -2, width: 98, height: 40), cornerWidth: 20, cornerHeight: 20, transform: nil))
+    ctx.fillPath()
+    ctx.restoreGState()
+
+    // 巢弧（压在卡片下部前方）
+    ctx.saveGState()
+    ctx.addPath(bowlPath(cx: 512, half: 356, yRim: 620, yBottom: 330))
+    ctx.setStrokeColor(ink)
+    ctx.setLineWidth(96)
+    ctx.setLineCap(.round)
+    ctx.setLineJoin(.round)
+    ctx.strokePath()
+    ctx.restoreGState()
 }
 
-func render(px: Int) -> Data? {
+func render(px: Int, background: Bool) -> Data? {
     guard let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil,
         pixelsWide: px,
@@ -170,21 +136,23 @@ func render(px: Int) -> Data? {
     let ctx = context.cgContext
     ctx.setShouldAntialias(true)
     ctx.interpolationQuality = .high
+    ctx.clear(CGRect(x: 0, y: 0, width: px, height: px))
     let scale = CGFloat(px) / 1024
     ctx.scaleBy(x: scale, y: scale)
-    drawLogo(ctx)
+    drawLogo(ctx, background: background)
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])
 }
 
 for (name, px) in variants {
-    if let data = render(px: px) {
+    if let data = render(px: px, background: true) {
         try data.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 }
-
-if CommandLine.arguments.count > 2, let preview = render(px: 1024) {
-    try preview.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+if let logoPreviewPath, let preview = render(px: 1024, background: true) {
+    try preview.write(to: URL(fileURLWithPath: logoPreviewPath))
 }
-
+if let markPath, let mark = render(px: 1024, background: false) {
+    try mark.write(to: URL(fileURLWithPath: markPath))
+}
 print("iconset written to \(dir)")
