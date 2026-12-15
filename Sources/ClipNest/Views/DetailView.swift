@@ -23,7 +23,6 @@ struct DetailView: View {
     // 图片文案编辑状态
     @State private var isEditingImage = false
     @State private var captionDraft = ""
-    @FocusState private var captionFocused: Bool
 
     var body: some View {
         if let item = state.selectedItem {
@@ -424,7 +423,6 @@ struct DetailView: View {
         guard item.type == .image else { return }
         captionDraft = item.content
         isEditingImage = true
-        DispatchQueue.main.async { captionFocused = true }
     }
 
     private func cancelImageEdit() {
@@ -454,13 +452,13 @@ struct DetailView: View {
                         .font(.system(size: 10.5).monospacedDigit())
                         .foregroundStyle(.tertiary)
                 }
-                TextEditor(text: $captionDraft)
-                    .font(.system(size: 13))
-                    .lineSpacing(4)
-                    .scrollContentBackground(.hidden)
-                    .focused($captionFocused)
-                    .frame(minHeight: 64, maxHeight: 104)
-                    .padding(5)
+                NoteTextEditor(
+                    text: $captionDraft,
+                    onSave: { saveImageEdit(item) },
+                    onCancel: { cancelImageEdit() }
+                )
+                .frame(minHeight: 64, maxHeight: 104)
+                .padding(5)
                     .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
@@ -468,7 +466,7 @@ struct DetailView: View {
                     )
                     .overlay(alignment: .topLeading) {
                         if captionDraft.isEmpty {
-                            Text("给这张图片写点文案 / 备注（可留空）…")
+                            Text("给这张图片写点文案 / 备注（可留空，Enter 保存，Shift+Enter 换行，Esc 取消）…")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.tertiary)
                                 .padding(.horizontal, 10)
@@ -484,7 +482,7 @@ struct DetailView: View {
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     Spacer()
-                    Text("只更新文案，原图文件不变；换图请重新收藏。")
+                    Text("Enter 保存修改，Shift+Enter 换行；只更新文案，原图文件不变。")
                         .font(.system(size: 10.5))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)

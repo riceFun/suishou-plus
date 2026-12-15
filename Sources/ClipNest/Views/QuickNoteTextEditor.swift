@@ -2,8 +2,8 @@ import SwiftUI
 import AppKit
 import Carbon.HIToolbox
 
-/// 速记用输入框（NSTextView）：Enter 保存、Shift+Enter 换行、Esc 取消，支持中文输入法组字。
-struct QuickNoteTextEditor: NSViewRepresentable {
+/// 速记 / 图片文案等用输入框（NSTextView）：Enter 保存、Shift+Enter 换行、Esc 取消，支持中文输入法组字。
+struct NoteTextEditor: NSViewRepresentable {
     @Binding var text: String
     let onSave: () -> Void
     let onCancel: () -> Void
@@ -60,9 +60,9 @@ struct QuickNoteTextEditor: NSViewRepresentable {
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: QuickNoteTextEditor
+        var parent: NoteTextEditor
 
-        init(_ parent: QuickNoteTextEditor) {
+        init(_ parent: NoteTextEditor) {
             self.parent = parent
         }
 

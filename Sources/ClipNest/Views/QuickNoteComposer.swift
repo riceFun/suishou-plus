@@ -67,7 +67,7 @@ struct QuickNoteComposer: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            QuickNoteTextEditor(
+            NoteTextEditor(
                 text: $draft,
                 onSave: { save() },
                 onCancel: { cancel() }
