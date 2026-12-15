@@ -132,6 +132,23 @@ public final class ItemStore: @unchecked Sendable {
         return updated
     }
 
+    /// 更新一条图片收藏的文案 / 备注；原图文件、尺寸、保存时间与来源均不变（文案可留空）
+    @discardableResult
+    public func updateImageCaption(id: UUID, caption: String) throws -> Item? {
+        let text = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        try database.sync { db in
+            let stmt = try Self.prepare("UPDATE items SET content = ? WHERE id = ? AND type = 'image'", on: db)
+            defer { sqlite3_finalize(stmt) }
+            Self.bindText(stmt, 1, text)
+            Self.bindText(stmt, 2, id.uuidString)
+            guard sqlite3_step(stmt) == SQLITE_DONE else {
+                throw StoreError.database(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+        guard let updated = try item(id: id), updated.type == .image else { return nil }
+        return updated
+    }
+
     public func counts() throws -> Counts {
         try database.sync { db in
             let stmt = try Self.prepare("SELECT type, COUNT(*) FROM items GROUP BY type", on: db)

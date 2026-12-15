@@ -20,6 +20,11 @@ struct DetailView: View {
     @State private var urlError: String?
     @FocusState private var urlTitleFocused: Bool
 
+    // 图片文案编辑状态
+    @State private var isEditingImage = false
+    @State private var captionDraft = ""
+    @FocusState private var captionFocused: Bool
+
     var body: some View {
         if let item = state.selectedItem {
             VStack(spacing: 0) {
@@ -42,6 +47,8 @@ struct DetailView: View {
                 urlDraft = ""
                 titleDraft = ""
                 urlError = nil
+                isEditingImage = false
+                captionDraft = ""
             }
         } else {
             DetailEmptyView()
@@ -97,11 +104,26 @@ struct DetailView: View {
                 Label("复制文案", systemImage: "doc.on.doc")
             }
         case .image:
-            Button { state.reveal(item) } label: {
-                Label("在 Finder 中显示", systemImage: "folder")
-            }
-            Button { state.copy(item) } label: {
-                Label("复制图片", systemImage: "doc.on.doc")
+            if isEditingImage {
+                Button("取消") { cancelImageEdit() }
+                    .help("取消编辑")
+                Button { saveImageEdit(item) } label: {
+                    Label("保存", systemImage: "checkmark.circle.fill")
+                }
+                .help("保存图片文案")
+            } else {
+                Button { startImageEdit(item) } label: {
+                    Label("编辑", systemImage: "pencil")
+                }
+                .help("编辑图片文案 / 备注")
+                Button { state.reveal(item) } label: {
+                    Label("Finder", systemImage: "folder")
+                }
+                .help("在 Finder 中显示")
+                Button { state.copy(item) } label: {
+                    Label("复制", systemImage: "doc.on.doc")
+                }
+                .help("复制图片")
             }
         case .url:
             if isEditingURL {
@@ -349,6 +371,35 @@ struct DetailView: View {
 
     @ViewBuilder
     private func imagePreview(for item: Item) -> some View {
+        if isEditingImage {
+            imageEditPreview(for: item)
+        } else {
+            imageDisplayPreview(for: item)
+        }
+    }
+
+    private func imageDisplayPreview(for item: Item) -> some View {
+        VStack(spacing: 0) {
+            imageArea(for: item)
+            if !item.content.isEmpty {
+                Divider()
+                ScrollView {
+                    Text(item.content)
+                        .font(.system(size: 13))
+                        .lineSpacing(4)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                }
+                .frame(maxHeight: 110)
+                .background(Color.primary.opacity(0.025))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func imageArea(for item: Item) -> some View {
         if let image = state.store.image(for: item) {
             GeometryReader { geo in
                 Image(nsImage: image)
@@ -364,6 +415,83 @@ struct DetailView: View {
                 systemImage: "photo.badge.exclamationmark",
                 description: Text("本地图片文件可能已被移动或删除")
             )
+        }
+    }
+
+    // MARK: - 编辑图片文案
+
+    private func startImageEdit(_ item: Item) {
+        guard item.type == .image else { return }
+        captionDraft = item.content
+        isEditingImage = true
+        DispatchQueue.main.async { captionFocused = true }
+    }
+
+    private func cancelImageEdit() {
+        isEditingImage = false
+        captionDraft = ""
+    }
+
+    private func saveImageEdit(_ item: Item) {
+        if state.updateImageCaption(id: item.id, caption: captionDraft, announce: true) {
+            isEditingImage = false
+            captionDraft = ""
+        }
+    }
+
+    private func imageEditPreview(for item: Item) -> some View {
+        VStack(spacing: 0) {
+            imageArea(for: item)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("图片文案 / 备注")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(captionDraft.trimmingCharacters(in: .whitespacesAndNewlines).count) 字")
+                        .font(.system(size: 10.5).monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                }
+                TextEditor(text: $captionDraft)
+                    .font(.system(size: 13))
+                    .lineSpacing(4)
+                    .scrollContentBackground(.hidden)
+                    .focused($captionFocused)
+                    .frame(minHeight: 64, maxHeight: 104)
+                    .padding(5)
+                    .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(Brand.coral.opacity(0.45), lineWidth: 1)
+                    )
+                    .overlay(alignment: .topLeading) {
+                        if captionDraft.isEmpty {
+                            Text("给这张图片写点文案 / 备注（可留空）…")
+                                .font(.system(size: 13))
+                                .foregroundStyle(.tertiary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 13)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                HStack(spacing: 8) {
+                    Button("取消") { cancelImageEdit() }
+                    Button { saveImageEdit(item) } label: {
+                        Label("保存修改", systemImage: "checkmark")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    Spacer()
+                    Text("只更新文案，原图文件不变；换图请重新收藏。")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+                .controlSize(.small)
+            }
+            .padding(14)
         }
     }
 

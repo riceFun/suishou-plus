@@ -256,6 +256,32 @@ final class ItemStoreTests: XCTestCase {
         XCTAssertNil(try store.updateURL(id: UUID(), url: "https://example.com/z", title: "z"))
     }
 
+    func testUpdateImageCaptionKeepsImageFile() throws {
+        let data = try makePNG(width: 4, height: 3)
+        let item = try store.addImage(data: data, caption: "原图", source: SourceInfo(app: "Safari"))
+
+        let updated = try XCTUnwrap(try store.updateImageCaption(id: item.id, caption: " 新文案\n第二行 "))
+        XCTAssertEqual(updated.content, "新文案\n第二行")
+        XCTAssertEqual(updated.imageFile, item.imageFile)
+        XCTAssertEqual(updated.imageWidth, 4)
+        XCTAssertEqual(updated.imageHeight, 3)
+        XCTAssertEqual(updated.sourceApp, "Safari")
+        XCTAssertEqual(updated.createdAt.timeIntervalSince1970, item.createdAt.timeIntervalSince1970, accuracy: 0.001)
+        XCTAssertNotNil(store.image(for: updated))
+        XCTAssertEqual(try store.fetch(query: "新文案").count, 1)
+
+        // 文案可清空，图片文件仍在
+        let cleared = try XCTUnwrap(try store.updateImageCaption(id: item.id, caption: "   "))
+        XCTAssertEqual(cleared.content, "")
+        XCTAssertNotNil(store.image(for: cleared))
+        XCTAssertTrue(try store.fetch(query: "新文案").isEmpty)
+
+        // 非图片条目不可改
+        let text = try store.addText("文本")
+        XCTAssertNil(try store.updateImageCaption(id: text.id, caption: "x"))
+        XCTAssertNil(try store.updateImageCaption(id: UUID(), caption: "x"))
+    }
+
     func testEditedAttributedRoundTripsThroughHTML() throws {
         let plain = RichTextRenderer.plainAttributed("编辑后的文案 第二行")
         let html = try XCTUnwrap(RichTextRenderer.html(from: plain))
