@@ -69,9 +69,9 @@ struct ContentView: View {
             Button {
                 state.captureSelection()
             } label: {
-                Label("抓取选中内容（⌥⌘S）", systemImage: "text.cursor")
+                Label("抓取选中内容（⌥S）", systemImage: "text.cursor")
             }
-            .help("抓取当前选中的文案；没有选中时保存当前页网址（⌥⌘S）")
+            .help("抓取当前选中的文案；没有选中时保存当前页网址（⌥S）")
         }
     }
 
@@ -79,7 +79,7 @@ struct ContentView: View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
-            Text("⌥⌘S 抓取其他 App 的选中内容需要辅助功能权限；未授权时可用 ⌥⌘V 保存剪贴板，或在 Safari 右键 ▸ 服务 ▸ 收藏到 ClipNest。")
+            Text("⌥S 抓取其他 App 的选中内容需要辅助功能权限；未授权时可用 ⌥⌘V 保存剪贴板，或在 Safari 右键 ▸ 服务 ▸ 收藏到 ClipNest。")
                 .font(.system(size: 12))
                 .lineLimit(2)
             Spacer(minLength: 8)

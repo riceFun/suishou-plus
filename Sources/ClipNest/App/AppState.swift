@@ -124,7 +124,7 @@ final class AppState {
         capturePayload(payload, source: source)
     }
 
-    /// 全局快捷键 ⌥⌘S：抓取当前选中内容；没有选中文本时保存当前页网址。
+    /// 全局快捷键 ⌥S：抓取当前选中内容；没有选中文本时保存当前页网址。
     func captureSelection() {
         let snapshot = SelectionReader.capture()
         let source = SourceInfo(app: snapshot.appName, url: snapshot.pageURL, title: snapshot.pageTitle)

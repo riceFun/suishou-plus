@@ -13,7 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let manager = HotKeyManager()
-        manager.register(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | optionKey)) {
+        // ⌥S 抓取选中内容（纯 Option 组合，不占用 ⌘ 组合）
+        manager.register(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)) {
             MainActor.assumeIsolated {
                 AppState.shared.captureSelection()
             }
