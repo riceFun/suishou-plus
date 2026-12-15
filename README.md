@@ -8,10 +8,10 @@ Logo：暖米色圆角底 + 斜放的珊瑚色便签卡片 + 两道墨色巢形�
 
 ## 功能
 
-- 收藏列表，按类型（全部 / 文案 / 图片 / 网址）筛选
+- 收藏列表：顶部横向分类 tab（全部 / 文案 / 图片 / 网址，带数量）；左列列表 + 右侧详情，可拖动分隔线
 - 搜索：正文、网址、来源页面标题、来源 App
 - 预览：文案全文（可选中复制）、图片原图、网址卡片（标题 + 链接，一键打开）
-- 删除：条目右键、Delete 键、详情页按钮；图片文件一并删除
+- 删除：列表行内垃圾桶按钮、条目右键、Delete 键、详情页按钮；图片文件一并删除
 - 文案保留排版：⌥S / ⌥V / 服务抓取时，若剪贴板带 HTML 或 RTF 则一并保存富文本快照；详情页可切换「排版 / 纯文本」预览（纯文本仍用于搜索与「复制文案」）
 - 每条记录保存时间（`yyyy/MM/dd HH:mm`）、来源 App、来源页面标题与链接
 - 图片原图存本地文件；网址记录标题与链接（同一 URL 再次收藏只更新标题/来源/时间）
@@ -98,7 +98,7 @@ ClipNest/
 │       ├── App/AppState.swift         # @Observable 全局状态与所有保存/删除流程
 │       ├── HotKey/HotKeyManager.swift # Carbon 全局热键 ⌥S / ⌥V
 │       ├── Services/ServicesProvider.swift # 三个 @objc 服务方法
-│       └── Views/                     # ContentView / Sidebar / 列表 / 详情 / 设置 / 菜单栏 / 拖拽
+│       └── Views/                     # ContentView / 顶部 FilterTabBar / 列表（含行内删除）/ 详情 / RichTextPreview / 设置 / 菜单栏 / 拖拽
 └── Tests/ClipNestCoreTests/ItemStoreTests.swift
 ```
 

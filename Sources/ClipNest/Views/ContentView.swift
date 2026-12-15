@@ -7,22 +7,20 @@ struct ContentView: View {
     @State private var isDropTargeted = false
 
     var body: some View {
-        @Bindable var state = state
         VStack(spacing: 0) {
             if !state.accessibilityTrusted {
                 permissionBanner
                 Divider()
             }
-            NavigationSplitView {
-                SidebarView()
-                    .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
-            } content: {
-                ItemListView()
-                    .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 480)
-                    .searchable(text: $state.searchText, placement: .toolbar, prompt: "搜索文案、网址、来源")
-            } detail: {
+            FilterTabBar()
+            Divider()
+            HSplitView {
+                listColumn
+                    .frame(minWidth: 280, idealWidth: 340, maxWidth: 420, maxHeight: .infinity)
                 DetailView()
+                    .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .overlay(alignment: .bottom) {
             if let toast = state.toast {
@@ -56,6 +54,58 @@ struct ContentView: View {
         .toolbar { toolbarContent }
     }
 
+    // MARK: - 左列：搜索 + 列表
+
+    private var listColumn: some View {
+        VStack(spacing: 0) {
+            searchField
+            Divider()
+            ItemListView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            TextField(
+                "搜索文案、网址、来源",
+                text: Binding(
+                    get: { state.searchText },
+                    set: { newValue in
+                        guard state.searchText != newValue else { return }
+                        state.searchText = newValue
+                        state.reload()
+                    }
+                )
+            )
+            .textFieldStyle(.plain)
+            .font(.system(size: 12))
+            if !state.searchText.isEmpty {
+                Button {
+                    state.searchText = ""
+                    state.reload()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .help("清空搜索")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - 工具栏
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
@@ -74,6 +124,8 @@ struct ContentView: View {
             .help("抓取当前选中的文案；没有选中时保存当前页网址（⌥S）")
         }
     }
+
+    // MARK: - 权限提示
 
     private var permissionBanner: some View {
         HStack(spacing: 8) {

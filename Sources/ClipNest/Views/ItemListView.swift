@@ -27,6 +27,7 @@ struct ItemListView: View {
 struct ItemRow: View {
     @Environment(AppState.self) private var state
     let item: Item
+    @State private var isHoveringRow = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -37,28 +38,43 @@ struct ItemRow: View {
                 Text(item.displayTitle)
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
-                Text(item.subtitle)
-                    .font(.system(size: 11))
+                Text(subtitleLine)
+                    .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(item.type.title)
-                    .font(.system(size: 10, weight: .medium))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(typeColor.opacity(0.14), in: Capsule())
-                    .foregroundStyle(typeColor)
-                Text(item.timeText)
-                    .font(.system(size: 10).monospacedDigit())
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-            }
+            Spacer(minLength: 4)
+            deleteButton
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 4)
         .contentShape(Rectangle())
+        .onHover { isHoveringRow = $0 }
+    }
+
+    /// 类型 · 保存时间 · 摘要（时间放前面，窄列下时间不被截掉）
+    private var subtitleLine: String {
+        "\(item.type.title) · \(item.timeText) · \(item.subtitle)"
+    }
+
+    /// 行内快捷删除按钮（悬停高亮为红色）
+    private var deleteButton: some View {
+        Button {
+            state.delete(item)
+        } label: {
+            Image(systemName: "trash")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(isHoveringRow ? Color.red : Color.secondary.opacity(0.65))
+                .frame(width: 24, height: 24)
+                .background(
+                    isHoveringRow ? Color.red.opacity(0.10) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 6)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("删除这条收藏")
+        .accessibilityLabel("删除")
     }
 
     @ViewBuilder
