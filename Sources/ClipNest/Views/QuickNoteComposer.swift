@@ -6,7 +6,6 @@ struct QuickNoteComposer: View {
     @Environment(AppState.self) private var state
     @State private var isExpanded = false
     @State private var draft = ""
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,7 +22,6 @@ struct QuickNoteComposer: View {
     private var entryButton: some View {
         Button {
             withAnimation(.easeOut(duration: 0.16)) { isExpanded = true }
-            DispatchQueue.main.async { isFocused = true }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus.circle.fill")
@@ -47,33 +45,33 @@ struct QuickNoteComposer: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("快速记录一条临时想法，保存为一条文案收藏（⌘↩ 保存，Esc 取消）")
+        .help("快速记录一条临时想法，保存为一条文案收藏（Enter 保存，Shift+Enter 换行，Esc 取消）")
     }
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextEditor(text: $draft)
-                .font(.system(size: 13))
-                .lineSpacing(4)
-                .scrollContentBackground(.hidden)
-                .focused($isFocused)
-                .frame(minHeight: 88, maxHeight: 150)
-                .padding(5)
-                .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(Brand.coral.opacity(0.45), lineWidth: 1)
-                )
-                .overlay(alignment: .topLeading) {
-                    if draft.isEmpty {
-                        Text("写点什么…（⌘↩ 保存，Esc 取消）")
-                            .font(.system(size: 13))
-                            .foregroundStyle(.tertiary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 13)
-                            .allowsHitTesting(false)
-                    }
+            QuickNoteTextEditor(
+                text: $draft,
+                onSave: { save() },
+                onCancel: { cancel() }
+            )
+            .frame(minHeight: 88, maxHeight: 150)
+            .padding(5)
+            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Brand.coral.opacity(0.45), lineWidth: 1)
+            )
+            .overlay(alignment: .topLeading) {
+                if draft.isEmpty {
+                    Text("写点什么…（Enter 保存，Shift+Enter 换行，Esc 取消）")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 13)
+                        .allowsHitTesting(false)
                 }
+            }
 
             HStack(spacing: 8) {
                 Text("\(draft.trimmingCharacters(in: .whitespacesAndNewlines).count) 字")
@@ -105,13 +103,11 @@ struct QuickNoteComposer: View {
         guard !text.isEmpty else { return }
         state.captureText(text, source: SourceInfo(app: "速记"))
         draft = ""
-        isFocused = false
         withAnimation(.easeOut(duration: 0.16)) { isExpanded = false }
     }
 
     private func cancel() {
         draft = ""
-        isFocused = false
         withAnimation(.easeOut(duration: 0.16)) { isExpanded = false }
     }
 }
