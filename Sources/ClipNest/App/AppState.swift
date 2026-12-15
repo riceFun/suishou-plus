@@ -20,6 +20,18 @@ final class AppState {
     var accessibilityTrusted: Bool = SelectionReader.isAccessibilityTrusted
     /// 是否开启「按日期分组」排序（持久化到 UserDefaults）
     var groupByDate: Bool = UserDefaults.standard.bool(forKey: "groupByDate")
+    /// 是否显示全局悬浮收藏按钮（未设置过时默认显示）
+    var floatingButtonVisible: Bool = {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "floatingButtonVisible") == nil { return true }
+        return defaults.bool(forKey: "floatingButtonVisible")
+    }()
+
+    func setFloatingButtonVisible(_ visible: Bool) {
+        floatingButtonVisible = visible
+        UserDefaults.standard.set(visible, forKey: "floatingButtonVisible")
+        AppDelegate.shared?.applyFloatingButtonVisibility()
+    }
 
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 

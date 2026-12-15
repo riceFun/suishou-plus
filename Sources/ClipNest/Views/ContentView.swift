@@ -48,6 +48,7 @@ struct ContentView: View {
             DropCapture.handle(providers: providers, state: state)
             return true
         }
+        .background(WindowAccessor())
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.refreshAccessibility()
         }

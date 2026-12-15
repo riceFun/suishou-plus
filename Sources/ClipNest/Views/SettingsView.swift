@@ -12,6 +12,18 @@ struct SettingsView: View {
                 LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 随手+")
                 LabeledContent("拖拽", value: "图片、链接、文字拖进主窗口")
             }
+            Section("悬浮按钮") {
+                Toggle(
+                    "显示全局悬浮按钮（拖拽图片 / 链接 / 文字到按钮即收藏）",
+                    isOn: Binding(
+                        get: { state.floatingButtonVisible },
+                        set: { state.setFloatingButtonVisible($0) }
+                    )
+                )
+                Text("按钮置顶在所有窗口之上，可按住拖动位置（位置会记住）；点击打开主窗口，右键可隐藏。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
             Section("辅助功能权限") {
                 HStack {
                     Label(

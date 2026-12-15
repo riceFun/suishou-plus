@@ -14,6 +14,9 @@ struct MenuBarMenu: View {
         Divider()
         Button("保存剪贴板内容  ⌥V") { state.captureClipboard() }
         Button("抓取选中内容  ⌥S") { state.captureSelection() }
+        Button(state.floatingButtonVisible ? "隐藏悬浮按钮" : "显示悬浮按钮") {
+            state.setFloatingButtonVisible(!state.floatingButtonVisible)
+        }
         Divider()
         Text("共 \(state.counts.all) 条：文案 \(state.counts.text) · 图片 \(state.counts.image) · 网址 \(state.counts.url)")
         Divider()
