@@ -17,7 +17,6 @@ struct DetailView: View {
     @State private var isEditingURL = false
     @State private var urlDraft = ""
     @State private var titleDraft = ""
-    @State private var urlError: String?
     @FocusState private var urlTitleFocused: Bool
 
     // 图片文案编辑状态
@@ -46,7 +45,6 @@ struct DetailView: View {
                 isEditingURL = false
                 urlDraft = ""
                 titleDraft = ""
-                urlError = nil
                 isEditingImage = false
                 captionDraft = ""
             }
@@ -261,7 +259,6 @@ struct DetailView: View {
         guard item.type == .url else { return }
         urlDraft = item.url ?? ""
         titleDraft = item.content
-        urlError = nil
         isEditingURL = true
         DispatchQueue.main.async { urlTitleFocused = true }
     }
@@ -270,28 +267,25 @@ struct DetailView: View {
         isEditingURL = false
         urlDraft = ""
         titleDraft = ""
-        urlError = nil
     }
 
     private func saveURLEdit(_ item: Item) {
         let raw = urlDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else {
-            urlError = "链接不能为空"
+            state.showToast("链接不能为空")
             return
         }
         do {
             _ = try ItemStore.normalizeURL(raw)
         } catch {
-            urlError = error.localizedDescription
+            state.showToast(error.localizedDescription)
             return
         }
-        urlError = nil
+        // 失败原因（如链接已在收藏中）由 AppState.updateURL 统一弹 Toast
         if state.updateURL(id: item.id, url: raw, title: titleDraft) {
             isEditingURL = false
             urlDraft = ""
             titleDraft = ""
-        } else {
-            urlError = "未能保存：该链接可能已在收藏中，或保存失败"
         }
     }
 
@@ -299,15 +293,14 @@ struct DetailView: View {
     private func openDraftURL() {
         let raw = urlDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else {
-            urlError = "链接不能为空"
+            state.showToast("链接不能为空")
             return
         }
         let withScheme = raw.contains("://") ? raw : "https://\(raw)"
         guard let url = URL(string: withScheme) else {
-            urlError = "链接格式无法打开"
+            state.showToast("链接格式无法打开")
             return
         }
-        urlError = nil
         NSWorkspace.shared.open(url)
     }
 
@@ -343,11 +336,6 @@ struct DetailView: View {
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 12))
                     .onSubmit { saveURLEdit(item) }
-            }
-            if let urlError {
-                Label(urlError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.orange)
             }
             HStack(spacing: 8) {
                 Button { saveURLEdit(item) } label: {

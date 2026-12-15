@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 
 /// 设置页里的快捷键录制行：点击后按下新组合，Esc 取消，可恢复默认。
 struct HotKeyRecorderRow: View {
+    @Environment(AppState.self) private var state
     let title: String
     let config: HotKeyConfig
     let isDefault: Bool
@@ -12,10 +13,8 @@ struct HotKeyRecorderRow: View {
 
     @State private var isRecording = false
     @State private var monitor: Any?
-    @State private var hint: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 Text(title)
                     .font(.system(size: 12))
@@ -47,18 +46,11 @@ struct HotKeyRecorderRow: View {
 
                 Button("恢复默认") {
                     stopRecording()
-                    hint = nil
                     onReset()
                 }
                 .font(.system(size: 11))
                 .disabled(isDefault || isRecording)
             }
-            if let hint {
-                Text(hint)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.orange)
-            }
-        }
         .onDisappear { stopRecording() }
     }
 
@@ -72,7 +64,6 @@ struct HotKeyRecorderRow: View {
 
     private func startRecording() {
         stopRecording()
-        hint = nil
         isRecording = true
         // 录制期间暂停全局热键，避免按下现有快捷键时被 Carbon 拦截
         AppDelegate.shared?.suspendHotKeys()
@@ -87,20 +78,15 @@ struct HotKeyRecorderRow: View {
     private func handle(_ event: NSEvent) {
         if event.keyCode == UInt16(kVK_Escape) {
             stopRecording()
-            hint = nil
             return
         }
         let candidate = HotKeyConfig.from(event: event)
         guard candidate.isValid else {
-            hint = "需要至少包含 ⌘、⌥ 或 ⌃ 之一"
+            state.showToast("快捷键需要至少包含 ⌘、⌥ 或 ⌃ 之一")
             return
         }
         stopRecording()
-        if onSet(candidate) {
-            hint = nil
-        } else {
-            hint = "该快捷键不可用（已被占用，或与另一个快捷键冲突），换一个试试"
-        }
+        _ = onSet(candidate)
     }
 
     private func stopRecording() {

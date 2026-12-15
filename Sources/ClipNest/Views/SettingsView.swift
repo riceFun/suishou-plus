@@ -78,6 +78,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .tint(Brand.coral)
+        .toastOverlay()
         .frame(width: 580)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { state.refreshAccessibility() }

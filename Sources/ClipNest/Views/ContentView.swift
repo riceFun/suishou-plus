@@ -24,14 +24,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .overlay {
-            if let toast = state.toast {
-                ToastBanner(message: toast)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
-                    .allowsHitTesting(false)
-            }
-        }
-        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: state.toast)
+        .toastOverlay()
         .overlay {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 12)
@@ -166,7 +159,7 @@ struct ContentView: View {
     private var permissionBanner: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(Brand.coral)
             Text("\(state.captureSelectionHotKey.displayText) 抓取其他 App 的选中内容需要辅助功能权限；未授权时可用 \(state.saveClipboardHotKey.displayText) 保存剪贴板，或在 Safari 右键 ▸ 服务 ▸ 收藏到 随手+。")
                 .font(.system(size: 12))
                 .lineLimit(2)
@@ -178,6 +171,6 @@ struct ContentView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
-        .background(Color.orange.opacity(0.10))
+        .background(Brand.coral.opacity(0.10))
     }
 }

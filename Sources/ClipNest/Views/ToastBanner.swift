@@ -55,3 +55,26 @@ struct ToastBanner: View {
         }
     }
 }
+
+/// 把当前 AppState.toast 以居中主题 Toast 叠在任意窗口上（主窗口与设置窗口共用）
+private struct ToastOverlayModifier: ViewModifier {
+    @Environment(AppState.self) private var state
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if let toast = state.toast {
+                    ToastBanner(message: toast)
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(.spring(response: 0.28, dampingFraction: 0.82), value: state.toast)
+    }
+}
+
+extension View {
+    func toastOverlay() -> some View {
+        modifier(ToastOverlayModifier())
+    }
+}
