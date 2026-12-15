@@ -6,7 +6,7 @@ import ClipNestCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static weak var shared: AppDelegate?
 
-    private var hotKeys: HotKeyManager?
+    private var hotKeyManager: HotKeyManager?
     private var floatingButton: FloatingButtonController?
     weak var mainWindow: NSWindow?
 
@@ -18,23 +18,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let manager = HotKeyManager()
-        // ⌥S 抓取选中内容（纯 Option 组合，不占用 ⌘ 组合）
-        manager.register(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)) {
+        hotKeyManager = HotKeyManager()
+        applyHotKeys()
+
+        NSApp.activate(ignoringOtherApps: true)
+        applyFloatingButtonVisibility()
+    }
+
+    /// 按当前配置（设置里可自定义，存 UserDefaults）重新注册两个全局热键；返回每个热键是否注册成功
+    @discardableResult
+    func applyHotKeys() -> [HotKeyKind: Bool] {
+        guard let manager = hotKeyManager else { return [:] }
+        manager.unregisterAll()
+        var result: [HotKeyKind: Bool] = [:]
+
+        let selection = AppState.shared.captureSelectionHotKey
+        result[.captureSelection] = manager.register(keyCode: selection.keyCode, modifiers: selection.modifiers) {
             MainActor.assumeIsolated {
                 AppState.shared.captureSelection()
             }
         }
-        // ⌥V 保存剪贴板
-        manager.register(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(optionKey)) {
+
+        let clipboard = AppState.shared.saveClipboardHotKey
+        result[.saveClipboard] = manager.register(keyCode: clipboard.keyCode, modifiers: clipboard.modifiers) {
             MainActor.assumeIsolated {
                 AppState.shared.captureClipboard()
             }
         }
-        hotKeys = manager
+        return result
+    }
 
-        NSApp.activate(ignoringOtherApps: true)
-        applyFloatingButtonVisibility()
+    /// 录制新快捷键期间暂停全局热键，避免按键被旧热键拦截
+    func suspendHotKeys() {
+        hotKeyManager?.unregisterAll()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

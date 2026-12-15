@@ -14,13 +14,30 @@ struct SettingsView: View {
                         set: { state.setFloatingButtonVisible($0) }
                     )
                 )
-                Text("关闭后悬浮按钮立即隐藏，收藏仍可用 ⌥S / ⌥V、右键服务、拖到主窗口或菜单栏。开启时按钮置顶在所有窗口之上，可按住拖动位置（位置会记住），点击打开主窗口，右键可隐藏。")
+                Text("关闭后悬浮按钮立即隐藏，收藏仍可用 \(state.captureSelectionHotKey.displayText) / \(state.saveClipboardHotKey.displayText)、右键服务、拖到主窗口或菜单栏。开启时按钮置顶在所有窗口之上，可按住拖动位置（位置会记住），点击打开主窗口，右键可隐藏。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
-            Section("快捷入口") {
-                LabeledContent("⌥S", value: "抓取当前选中内容；无选中时保存当前页网址")
-                LabeledContent("⌥V", value: "保存剪贴板当前内容")
+            Section("快捷键") {
+                HotKeyRecorderRow(
+                    title: "抓取选中内容（无选中时存当前页网址）",
+                    config: state.captureSelectionHotKey,
+                    isDefault: state.captureSelectionHotKey == HotKeyKind.captureSelection.defaultConfig,
+                    onSet: { state.setHotKey(.captureSelection, to: $0) },
+                    onReset: { _ = state.resetHotKey(.captureSelection) }
+                )
+                HotKeyRecorderRow(
+                    title: "保存剪贴板内容",
+                    config: state.saveClipboardHotKey,
+                    isDefault: state.saveClipboardHotKey == HotKeyKind.saveClipboard.defaultConfig,
+                    onSet: { state.setHotKey(.saveClipboard, to: $0) },
+                    onReset: { _ = state.resetHotKey(.saveClipboard) }
+                )
+                Text("点一下快捷键按钮后按下新组合键（需包含 ⌘ / ⌥ / ⌃ 之一，Esc 取消）。抓取选中内容需要辅助功能权限；全局热键会占用该组合键的系统输入。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            Section("其他入口") {
                 LabeledContent("右键 ▸ 服务", value: "Safari：选中文字 / 图片后右键 ▸ 服务 ▸ 收藏到 随手+")
                 LabeledContent("拖拽", value: "图片、链接、文字拖进主窗口或悬浮按钮")
             }

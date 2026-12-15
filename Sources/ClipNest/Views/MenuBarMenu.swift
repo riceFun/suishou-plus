@@ -12,8 +12,8 @@ struct MenuBarMenu: View {
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("保存剪贴板内容  ⌥V") { state.captureClipboard() }
-        Button("抓取选中内容  ⌥S") { state.captureSelection() }
+        Button("保存剪贴板内容  \(state.saveClipboardHotKey.displayText)") { state.captureClipboard() }
+        Button("抓取选中内容  \(state.captureSelectionHotKey.displayText)") { state.captureSelection() }
         Button(state.floatingButtonVisible ? "隐藏悬浮按钮" : "显示悬浮按钮") {
             state.setFloatingButtonVisible(!state.floatingButtonVisible)
         }

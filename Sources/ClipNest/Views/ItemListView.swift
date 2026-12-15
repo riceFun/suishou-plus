@@ -221,11 +221,13 @@ struct EmptyListView: View {
 
     private var message: String {
         if state.isSearching { return "换个关键词试试，搜索范围包含正文、网址与来源。" }
+        let select = state.captureSelectionHotKey.displayText
+        let clipboard = state.saveClipboardHotKey.displayText
         switch state.filter {
-        case .text: return "选中文字后按 ⌥S，或复制后按 ⌥V。"
-        case .image: return "复制图片后按 ⌥V，或在 Safari 图片右键 ▸ 服务 ▸ 收藏到 随手+。"
-        case .url: return "复制网址后按 ⌥V，或点一下页面再按 ⌥S 保存当前页。"
-        case .none: return "网页里右键 ▸ 服务 ▸ 收藏到 随手+；\n或者选中文字后按 ⌥S、复制后按 ⌥V。"
+        case .text: return "选中文字后按 \(select)，或复制后按 \(clipboard)。"
+        case .image: return "复制图片后按 \(clipboard)，或在 Safari 图片右键 ▸ 服务 ▸ 收藏到 随手+。"
+        case .url: return "复制网址后按 \(clipboard)，或点一下页面再按 \(select) 保存当前页。"
+        case .none: return "网页里右键 ▸ 服务 ▸ 收藏到 随手+；\n或者选中文字后按 \(select)、复制后按 \(clipboard)。"
         }
     }
 }

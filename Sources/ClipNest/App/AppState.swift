@@ -22,6 +22,48 @@ final class AppState {
     var groupByDate: Bool = UserDefaults.standard.bool(forKey: "groupByDate")
     /// 每次成功保存收藏自增，供悬浮按钮等播放「已收进」动效
     var savePulse: Int = 0
+    /// 可自定义的全局热键（持久化到 UserDefaults）
+    var captureSelectionHotKey: HotKeyConfig = HotKeyStore.load(.captureSelection)
+    var saveClipboardHotKey: HotKeyConfig = HotKeyStore.load(.saveClipboard)
+
+    /// 修改快捷键；与另一个冲突或被系统/其他 App 占用时回滚并返回 false
+    @discardableResult
+    func setHotKey(_ kind: HotKeyKind, to config: HotKeyConfig) -> Bool {
+        guard config.isValid else { return false }
+        let other = kind == .captureSelection ? saveClipboardHotKey : captureSelectionHotKey
+        guard other != config else {
+            showToast("与另一个快捷键冲突")
+            return false
+        }
+        let old = kind == .captureSelection ? captureSelectionHotKey : saveClipboardHotKey
+        guard old != config else { return true }
+
+        if kind == .captureSelection {
+            captureSelectionHotKey = config
+        } else {
+            saveClipboardHotKey = config
+        }
+        HotKeyStore.save(kind, config)
+
+        if AppDelegate.shared?.applyHotKeys()[kind] == false {
+            if kind == .captureSelection {
+                captureSelectionHotKey = old
+            } else {
+                saveClipboardHotKey = old
+            }
+            HotKeyStore.save(kind, old)
+            AppDelegate.shared?.applyHotKeys()
+            showToast("该快捷键已被系统或其他应用占用，换一个试试")
+            return false
+        }
+        showToast("快捷键已改为 \(config.displayText)")
+        return true
+    }
+
+    @discardableResult
+    func resetHotKey(_ kind: HotKeyKind) -> Bool {
+        setHotKey(kind, to: kind.defaultConfig)
+    }
     /// 是否显示全局悬浮收藏按钮（未设置过时默认显示）
     var floatingButtonVisible: Bool = {
         let defaults = UserDefaults.standard

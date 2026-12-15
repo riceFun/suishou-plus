@@ -39,7 +39,9 @@ final class HotKeyManager {
         if let eventHandlerRef { RemoveEventHandler(eventHandlerRef) }
     }
 
-    func register(keyCode: UInt32, modifiers: UInt32, action: @escaping () -> Void) {
+    /// 注册一个全局热键；返回是否成功（被系统或其他 App 占用时返回 false）
+    @discardableResult
+    func register(keyCode: UInt32, modifiers: UInt32, action: @escaping () -> Void) -> Bool {
         let id = Self.nextID
         Self.nextID += 1
         let hotKeyID = EventHotKeyID(signature: Self.fourCharCode("CLPN"), id: id)
@@ -48,7 +50,16 @@ final class HotKeyManager {
         if status == noErr, let ref {
             hotKeyRefs.append(ref)
             handlers[id] = action
+            return true
         }
+        return false
+    }
+
+    /// 取消所有已注册的热键（用于修改快捷键后重新注册）
+    func unregisterAll() {
+        for ref in hotKeyRefs { UnregisterEventHotKey(ref) }
+        hotKeyRefs.removeAll()
+        handlers.removeAll()
     }
 
     private func fire(id: UInt32) {

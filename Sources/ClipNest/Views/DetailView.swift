@@ -241,6 +241,8 @@ struct MetadataBar: View {
 // MARK: - 未选中状态
 
 struct DetailEmptyView: View {
+    @Environment(AppState.self) private var state
+
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "tray.and.arrow.down")
@@ -249,8 +251,8 @@ struct DetailEmptyView: View {
             Text("选择一条收藏查看预览")
                 .font(.system(size: 15, weight: .medium))
             VStack(alignment: .leading, spacing: 8) {
-                tip("⌥S", "抓取当前选中的文案；没有选中时保存当前页网址")
-                tip("⌥V", "保存剪贴板里的文案、图片或网址")
+                tip(state.captureSelectionHotKey.displayText, "抓取当前选中的文案；没有选中时保存当前页网址")
+                tip(state.saveClipboardHotKey.displayText, "保存剪贴板里的文案、图片或网址")
                 tip("右键 ▸ 服务", "Safari 中选中文字或图片：收藏到 随手+")
                 tip("拖拽", "把图片、链接或文字拖进窗口即可保存")
             }
