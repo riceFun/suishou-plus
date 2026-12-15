@@ -20,6 +20,8 @@ final class AppState {
     var accessibilityTrusted: Bool = SelectionReader.isAccessibilityTrusted
     /// 是否开启「按日期分组」排序（持久化到 UserDefaults）
     var groupByDate: Bool = UserDefaults.standard.bool(forKey: "groupByDate")
+    /// 每次成功保存收藏自增，供悬浮按钮等播放「已收进」动效
+    var savePulse: Int = 0
     /// 是否显示全局悬浮收藏按钮（未设置过时默认显示）
     var floatingButtonVisible: Bool = {
         let defaults = UserDefaults.standard
@@ -181,6 +183,7 @@ final class AppState {
         }
         selectedID = item.id
         reload()
+        savePulse += 1
         switch item.type {
         case .text: showToast("已收藏文案")
         case .image: showToast("已收藏图片")

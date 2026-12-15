@@ -6,7 +6,7 @@ import ClipNestCore
 @MainActor
 final class FloatingButtonController: NSObject, NSWindowDelegate {
     private let panel: NSPanel
-    private let side: CGFloat = 68
+    private let side: CGFloat = 84
     private let originKey = "floatingButtonOrigin"
     private var dragAnchor: NSPoint?
     private var eventMonitor: Any?
@@ -137,7 +137,17 @@ struct FloatingDropView: View {
     @State private var isTargeted = false
     @State private var isHovering = false
     @State private var justSaved = false
-    @State private var resetTask: Task<Void, Never>?
+
+    // 收藏动效状态
+    @State private var badgeScale: CGFloat = 1.0
+    @State private var dotFalling = false
+    @State private var dotOffset: CGFloat = -30
+    @State private var dotOpacity: Double = 1
+    @State private var rippleActive = false
+    @State private var rippleScale: CGFloat = 0.6
+    @State private var rippleOpacity: Double = 0.0
+    @State private var sequenceTask: Task<Void, Never>?
+    @State private var pendingDropAt: Date?
 
     var body: some View {
         ZStack {
@@ -160,7 +170,7 @@ struct FloatingDropView: View {
             }
         }
         .frame(width: 54, height: 54)
-        .scaleEffect(isTargeted ? 1.12 : (isHovering ? 1.06 : 1.0))
+        .scaleEffect(baseScale * badgeScale)
         .overlay(alignment: .bottomTrailing) {
             if justSaved {
                 ZStack {
@@ -175,23 +185,60 @@ struct FloatingDropView: View {
                 .transition(.scale.combined(with: .opacity))
             }
         }
-        .frame(width: 68, height: 68)
+        .overlay {
+            // 涟漪：收藏后从徽章边缘扩散一圈珊瑚色光环
+            if rippleActive {
+                Circle()
+                    .stroke(Brand.coral.opacity(rippleOpacity), lineWidth: 2.5)
+                    .frame(width: 54, height: 54)
+                    .scaleEffect(rippleScale)
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay {
+            // 拖入时：一张小珊瑚卡片从上方「落进」巢里
+            if dotFalling {
+                RoundedRectangle(cornerRadius: 3.5)
+                    .fill(
+                        LinearGradient(
+                            colors: [Brand.coralSoft, Brand.coral],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 15, height: 18)
+                    .rotationEffect(.degrees(-8))
+                    .offset(y: dotOffset)
+                    .opacity(dotOpacity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(width: 84, height: 84)
         .contentShape(Circle())
         .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isTargeted)
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .animation(.easeOut(duration: 0.15), value: justSaved)
         .onHover { isHovering = $0 }
         .onTapGesture { onOpen() }
         .onDrop(of: [.image, .url, .plainText, .fileURL], isTargeted: $isTargeted) { providers in
+            pendingDropAt = Date()
             DropCapture.handle(providers: providers, state: state)
-            flashSaved()
             return true
+        }
+        .onChange(of: state.savePulse) { _, _ in
+            // 任何入口保存成功（拖到按钮、⌥S、⌥V、服务、拖到主窗口）都在按钮上反馈
+            let fromDrop = pendingDropAt.map { Date().timeIntervalSince($0) < 1.6 } ?? false
+            pendingDropAt = nil
+            runCaptureAnimation(fromDrop: fromDrop)
         }
         .contextMenu {
             Button("打开 随手+") { onOpen() }
             Button("隐藏悬浮按钮") { onHide() }
         }
         .help("拖拽图片 / 链接 / 文字到这里收藏 · 点击打开 随手+ · 按住可拖动位置")
+    }
+
+    private var baseScale: CGFloat {
+        isTargeted ? 1.12 : (isHovering ? 1.06 : 1.0)
     }
 
     @ViewBuilder
@@ -210,13 +257,44 @@ struct FloatingDropView: View {
         }
     }
 
-    private func flashSaved() {
-        justSaved = true
-        resetTask?.cancel()
-        resetTask = Task {
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
+    /// 收藏动效：拖入 → 小卡片落入巢中；所有入口 → 徽章下压回弹 + 涟漪 + 右下角 ✓ 角标
+    private func runCaptureAnimation(fromDrop: Bool) {
+        sequenceTask?.cancel()
+
+        if fromDrop {
+            dotOffset = -30
+            dotOpacity = 1
+            dotFalling = true
+            withAnimation(.easeIn(duration: 0.30)) {
+                dotOffset = 14
+                dotOpacity = 0
+            }
+        }
+        withAnimation(.easeIn(duration: 0.12)) { badgeScale = 0.90 }
+
+        sequenceTask = Task {
+            if fromDrop {
+                try? await Task.sleep(nanoseconds: 290_000_000)
+                guard !Task.isCancelled else { return }
+                dotFalling = false
+            }
+            rippleScale = 0.6
+            rippleOpacity = 0.75
+            rippleActive = true
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { badgeScale = 1.0 }
+            withAnimation(.easeOut(duration: 0.55)) {
+                rippleScale = 1.5
+                rippleOpacity = 0
+            }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { justSaved = true }
+
+            try? await Task.sleep(nanoseconds: 650_000_000)
             guard !Task.isCancelled else { return }
-            justSaved = false
+            rippleActive = false
+
+            try? await Task.sleep(nanoseconds: 750_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { justSaved = false }
         }
     }
 }
