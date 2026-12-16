@@ -24,6 +24,9 @@ final class AppState {
     var savePulse: Int = 0
     /// 请求打开「速记」编辑器的计数（悬浮按钮双击等触发，速记视图监听后展开并聚焦）
     var quickNoteRequest: Int = 0
+    /// 今天零点：跨天自动更新，供日期分组组头判断「今天 / 昨天」（避免应用跨夜运行后旧日期仍显示「今天」）
+    var todayStart: Date = Calendar.current.startOfDay(for: Date())
+    @ObservationIgnored private var dayRolloverTimer: Timer?
 
     func requestQuickNote() {
         quickNoteRequest += 1
@@ -154,6 +157,28 @@ final class AppState {
             startupError = "默认数据目录不可用，已回退到临时目录：\(error.localizedDescription)"
         }
         reload()
+        scheduleDayRollover()
+    }
+
+    /// 跨过零点时自动刷新 todayStart，让分组组头从「今天」正确变为「昨天」/ 普通日期
+    func refreshToday() {
+        let start = Calendar.current.startOfDay(for: Date())
+        if start != todayStart { todayStart = start }
+    }
+
+    private func scheduleDayRollover() {
+        dayRolloverTimer?.invalidate()
+        let calendar = Calendar.current
+        let tomorrowStart = calendar.startOfDay(for: Date().addingTimeInterval(26 * 3600))
+        let interval = max(1, tomorrowStart.timeIntervalSinceNow + 1)
+        let timer = Timer(timeInterval: interval, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                self?.refreshToday()
+                self?.scheduleDayRollover()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        dayRolloverTimer = timer
     }
 
     // MARK: - 查询与筛选
@@ -178,6 +203,7 @@ final class AppState {
     }
 
     func reload() {
+        refreshToday()
         do {
             items = try store.fetch(type: filter, query: searchText)
             counts = try store.counts()

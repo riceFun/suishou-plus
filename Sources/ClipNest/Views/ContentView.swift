@@ -45,6 +45,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.refreshAccessibility()
+            state.refreshToday()
         }
         .toolbar { toolbarContent }
     }

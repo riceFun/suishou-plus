@@ -16,7 +16,7 @@ struct ItemListView: View {
                                 row(for: item)
                             }
                         } header: {
-                            DayHeaderView(day: group.day, count: group.items.count)
+                            DayHeaderView(day: group.day, count: group.items.count, todayStart: state.todayStart)
                         }
                     }
                 }
@@ -52,10 +52,12 @@ struct ItemListView: View {
 struct DayHeaderView: View {
     let day: Date
     let count: Int
+    /// 由 AppState 提供的「今天零点」，随时间变化触发组头重新计算
+    let todayStart: Date
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(Self.title(for: day))
+            Text(Self.title(for: day, todayStart: todayStart))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 4)
@@ -66,14 +68,17 @@ struct DayHeaderView: View {
         .padding(.vertical, 2)
     }
 
-    static func title(for day: Date) -> String {
+    static func title(for day: Date, todayStart: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "yyyy/MM/dd EEE"
         let base = formatter.string(from: day)
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "今天 · \(base)" }
-        if calendar.isDateInYesterday(day) { return "昨天 · \(base)" }
+        let dayStart = calendar.startOfDay(for: day)
+        if dayStart == todayStart { return "今天 · \(base)" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: todayStart), dayStart == yesterday {
+            return "昨天 · \(base)"
+        }
         return base
     }
 }
